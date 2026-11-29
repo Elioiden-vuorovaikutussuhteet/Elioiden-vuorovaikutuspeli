@@ -46,10 +46,10 @@ export const randomEvents: RandomEventData[] = [
   },
   },
   {
-    id: "planteater",
+    id: "plantEater",
     name: "Plant Eater",
     affectedOrganisms: ["amf"],
-    chance: 40,
+    chance: 50,
     effect: {
       type: "damage",
       amount: 40,
