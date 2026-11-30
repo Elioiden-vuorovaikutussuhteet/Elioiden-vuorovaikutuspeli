@@ -109,6 +109,7 @@ export const MenuSceneConfigSchema = OverlayBoxStyleSchema.extend({
   closeEvent: z.string(),
   width: z.number(),
   height: z.number(),
+  title: z.string(),
   text: z.object({
     label: z.string(),
     fontFamily: z.string(),
@@ -126,8 +127,9 @@ export const menuSceneConfig: MenuSceneConfig = {
   key: "MenuScene",
   targetSceneKey: "GameScene",
   closeEvent: "menuClosed",
-  width: 400,
-  height: 200,
+  width: 600,
+  height: 300,
+  title: "",
   text: {
     label: "Start Game",
     fontFamily: "monospace",
