@@ -33,12 +33,14 @@ import {
   MenuSceneConfigSchema,
   TutorialSceneConfigSchema,
   GameOverSceneConfigSchema,
+  EndSceneConfigSchema,
   PopupSceneConfigSchema,
   OrganismInfoSceneConfigSchema,
   gameSceneConfig,
   menuSceneConfig,
   tutorialSceneConfig,
   gameOverSceneConfig,
+  endSceneConfig,
   popupSceneConfig,
   organismInfoSceneConfig,
 } from "./sceneConfig";
@@ -165,6 +167,12 @@ export const configRegistry = [
         label: "Game Over Scene",
         schema: GameOverSceneConfigSchema,
         defaults: gameOverSceneConfig,
+      },
+      {
+        id: "end",
+        label: "End Scene",
+        schema: EndSceneConfigSchema,
+        defaults: endSceneConfig,
       },
       {
         id: "popup",

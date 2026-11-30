@@ -123,6 +123,15 @@ export default class GameScene extends Phaser.Scene {
       this.scene.launch(this.config.scenes.gameOver);
     };
 
+    this.arrowManager.onGameComplete = () => {
+      this.randomEventManager.stopRandomEvents();
+      this.scene.pause();
+      this.scene.launch(this.config.scenes.end, {
+        score: this.scoreManager.money,
+      });
+      this.scene.bringToTop(this.config.scenes.end);
+    };
+
     this.arrowManager.createArrowButtons(centerX, this.config.menuButton.y);
     this.cursorManager.createCursorButton(centerX, this.config.menuButton.y);
     

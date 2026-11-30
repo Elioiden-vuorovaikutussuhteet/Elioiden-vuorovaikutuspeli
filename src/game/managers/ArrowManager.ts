@@ -41,6 +41,8 @@ export default class ArrowManager {
 
   public organismSpawnOrder: string[] = [...spawnOrder.spawnOrder];
   private nextOrganismToSpawn = 0;
+  private gameCompleted = false;
+  public onGameComplete?: () => void;
 
   private knownOrganisms = new Map<string, Organism>();
   private draggableOrganisms = new WeakSet<Organism>();
@@ -224,6 +226,14 @@ export default class ArrowManager {
 
   public checkProgress(): void {
     if (!this.connectionManager.checkConnections()) return;
+
+    if (this.nextOrganismToSpawn >= this.organismSpawnOrder.length) {
+      if (!this.gameCompleted) {
+        this.gameCompleted = true;
+        this.onGameComplete?.();
+      }
+      return;
+    }
 
     this.spawnNextOrganism();
   }
