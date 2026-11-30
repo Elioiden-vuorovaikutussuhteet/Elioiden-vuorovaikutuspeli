@@ -12,10 +12,8 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.setPath(this.config.assetsPath);
-    for (const image of this.config.images) {
-      this.load.image(image.key, image.file);
-    }
+    this.load.setPath("assets");
+    this.load.image("title", "title.png");
   }
 
   create() {
@@ -41,31 +39,36 @@ export default class MenuScene extends Phaser.Scene {
     );
     border.strokeRoundedRect(x, y, width, height, cornerRadius);
 
-    const title = this.add
-      .image(
-        centerX,
-        centerY + this.config.titleImage.offsetY,
-        this.config.titleImage.key,
-      )
-      .setOrigin(this.config.titleImage.origin);
+    const customTitle = this.config.title.trim();
+    if (customTitle) {
+      this.add
+        .text(centerX, centerY - 40, customTitle, {
+          fontFamily: this.config.text.fontFamily,
+          fontSize: "36px",
+          fontStyle: "bold",
+          color: this.config.text.color,
+          wordWrap: { width: width * 0.9 },
+          align: "center",
+        })
+        .setOrigin(0.5);
+    } else {
+      const title = this.add
+        .image(centerX, centerY - 40, "title")
+        .setOrigin(0.5);
 
-    const maxTitleWidth = width * this.config.titleImage.maxWidthRatio;
-    if (title.width > maxTitleWidth) {
-      title.setScale(maxTitleWidth / title.width);
+      const maxTitleWidth = width * 0.9;
+      if (title.width > maxTitleWidth) {
+        title.setScale(maxTitleWidth / title.width);
+      }
     }
 
     this.add
-      .text(
-        centerX,
-        centerY + this.config.text.offsetY,
-        this.config.text.label,
-        {
-          fontFamily: this.config.text.fontFamily,
-          fontSize: this.config.text.fontSize,
-          fontStyle: this.config.text.fontStyle,
-          color: this.config.text.color,
-        },
-      )
+      .text(centerX, centerY + 70, this.config.text.label, {
+        fontFamily: this.config.text.fontFamily,
+        fontSize: this.config.text.fontSize,
+        fontStyle: this.config.text.fontStyle,
+        color: this.config.text.color,
+      })
       .setOrigin(this.config.text.origin);
 
     const menuButton = this.add
