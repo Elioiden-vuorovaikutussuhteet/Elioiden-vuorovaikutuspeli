@@ -42,6 +42,7 @@ interface OrganismEditorProps {
   ) => void;
 
   onDeleteOrganism: (id: string) => void;
+  onDeleteRelation: (index: number) => void;
 }
 
 function OrganismEditor({
@@ -54,6 +55,7 @@ function OrganismEditor({
   onRelationChange,
   onPopupTextChange,
   onDeleteOrganism,
+  onDeleteRelation,
 }: OrganismEditorProps) {
 
   const selectedIndex = organisms.findIndex(
@@ -192,7 +194,14 @@ function OrganismEditor({
                 );
               }}
             />
-
+            <Button
+              color="error"
+              variant="outlined"
+              sx={{ mt: 2 }}
+              onClick={() => onDeleteRelation(index)}
+            >
+              Delete Relation
+            </Button>
           </Box>
         );
       })}
