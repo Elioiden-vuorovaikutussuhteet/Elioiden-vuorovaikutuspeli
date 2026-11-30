@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { 
+  Alert,
+  Box,
+  Button,
+  Stack,
+  Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions, } from "@mui/material";
 import {
   saveConfigSection,
   deleteConfigSection,
@@ -215,6 +225,18 @@ export default function OrganismsTab({
     setFormVersion((v) => v + 1);
   }
 
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  function handleConfirmDelete() {
+    if (!deleteConfirmId) return;
+
+    handleDelete(deleteConfirmId);
+    setDeleteConfirmId(null);
+  }
+
+  function handleCancelDelete() {
+    setDeleteConfirmId(null);
+  }
+
   async function handleReset() {
     if (readOnly) return;
     setSaving(true);
@@ -284,7 +306,7 @@ export default function OrganismsTab({
               },
             }))
           }
-          onDeleteOrganism={handleDelete}
+          onDeleteOrganism={(id) => setDeleteConfirmId(id)}
           formVersion={formVersion}
         />
       </Box>
@@ -318,6 +340,34 @@ export default function OrganismsTab({
           {feedback.text}
         </Alert>
       )}
+      <Dialog
+        open={deleteConfirmId !== null}
+        onClose={handleCancelDelete}
+      >
+        <DialogTitle>Delete organism?</DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this organism?
+            This will also delete all its associated relations
+            and popup texts. This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={handleCancelDelete} color="inherit">
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
