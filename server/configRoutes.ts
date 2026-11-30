@@ -4,6 +4,9 @@ import { pool } from "./db";
 import { requireAdmin } from "./auth";
 import { configRegistry } from "../src/game/config/configRegistry";
 import { deepMerge } from "./utils/deepMerge";
+import { organisms } from "../src/game/data/organisms";
+import { relations } from "../src/game/data/relations";
+import { popupTexts } from "../src/game/data/popupTexts";
 
 const router = Router();
 
@@ -43,7 +46,7 @@ sectionMap.set("ecosystem", {
   id: "ecosystem",
   label: "Ecosystem",
   schema: ecosystemSchema,
-  defaults: null,
+  defaults: structuredClone({ organisms, relations, popupTexts }),
   replace: true,
 });
 
