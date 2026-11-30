@@ -87,7 +87,7 @@ describe("RandomEventManager", () => {
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledOnce();
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
       ["sapota"],
-      -40,
+      -80,
     );
     randomSpy.mockRestore();
   });
@@ -127,7 +127,7 @@ describe("RandomEventManager", () => {
 
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
       ["sapota"],
-      -40,
+      -80,
     );
     expect(setBrokenTexture).toHaveBeenCalledOnce();
     expect(setBrokenTexture).toHaveBeenCalledWith(target);
@@ -166,7 +166,7 @@ describe("RandomEventManager", () => {
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledOnce();
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
       ["acacia"],
-      -40,
+      -80,
     );
     expect(setBrokenTexture).toHaveBeenCalledOnce();
     expect(setBrokenTexture).toHaveBeenCalledWith(acacia);
