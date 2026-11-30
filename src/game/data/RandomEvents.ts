@@ -32,7 +32,8 @@ export const randomEvents: RandomEventData[] = [
     chance: 50,
     maxOccurrencesPerGame: 1,
     effect: {
-      type: "remove",
+      type: "damage",
+      amount: 80,
     },
   },
   {

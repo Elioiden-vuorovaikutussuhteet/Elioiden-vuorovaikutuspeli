@@ -96,6 +96,7 @@ export default class GameScene extends Phaser.Scene {
           this.arrowManager,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
+          (organism) => this.setBrokenTexture(organism),
         );
       };
     }
@@ -196,6 +197,7 @@ export default class GameScene extends Phaser.Scene {
           this.config.randomEventMaxPerGame,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
+          (organism) => this.setBrokenTexture(organism),
         );
       });
     });
@@ -223,10 +225,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private removeOrganismWithBrokenTexture(organism: Organism): void {
-    const brokenTexture =
-      organism.organismData.id === "acacia"
-        ? "broken_acacia_sprite"
-        : "broken_sapota_sprite";
+    const brokenTexture = this.getBrokenTexture(organism);
     const brokenOrganism = this.add.sprite(
       organism.x,
       organism.y,
@@ -237,6 +236,16 @@ export default class GameScene extends Phaser.Scene {
     this.uiCamera.ignore(brokenOrganism);
 
     this.deleteOrganism(organism);
+  }
+
+  private setBrokenTexture(organism: Organism): void {
+    organism.setTexture(this.getBrokenTexture(organism));
+  }
+
+  private getBrokenTexture(organism: Organism): string {
+    return organism.organismData.id === "acacia"
+      ? "broken_acacia_sprite"
+      : "broken_sapota_sprite";
   }
 
   private playLightningAnimation(

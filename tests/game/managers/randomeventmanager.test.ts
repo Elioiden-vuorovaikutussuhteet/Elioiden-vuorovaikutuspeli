@@ -71,7 +71,7 @@ describe("RandomEventManager", () => {
     randomSpy.mockRestore();
   });
 
-  it("allows Lightning Strike only once per game", () => {
+  it("damages a tree with Lightning Strike only once per game", () => {
     const manager = new RandomEventManager();
     const target = {
       organismData: { id: "sapota" },
@@ -79,18 +79,20 @@ describe("RandomEventManager", () => {
     const arrowManager = {
       playRandomEventPulses: vi.fn(),
     } as unknown as ArrowManager;
-    const removeOrganism = vi.fn();
     const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
 
-    manager.triggerRandomEvent([target], arrowManager, removeOrganism);
-    manager.triggerRandomEvent([target], arrowManager, removeOrganism);
+    manager.triggerRandomEvent([target], arrowManager);
+    manager.triggerRandomEvent([target], arrowManager);
 
-    expect(removeOrganism).toHaveBeenCalledTimes(1);
-    expect(removeOrganism).toHaveBeenCalledWith(target);
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledOnce();
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["sapota"],
+      -80,
+    );
     randomSpy.mockRestore();
   });
 
-  it("defers Lightning Strike removal until the backend-effect callback", () => {
+  it("defers Lightning Strike damage until the lightning-effect callback", () => {
     const manager = new RandomEventManager();
     const target = {
       organismData: { id: "sapota" },
@@ -99,6 +101,7 @@ describe("RandomEventManager", () => {
       playRandomEventPulses: vi.fn(),
     } as unknown as ArrowManager;
     const removeOrganism = vi.fn();
+    const setBrokenTexture = vi.fn();
     let applyLightningEffect: (() => void) | undefined;
     const playLightningAnimation = vi.fn(
       (lightningEffects: () => void) => {
@@ -112,19 +115,27 @@ describe("RandomEventManager", () => {
       arrowManager,
       removeOrganism,
       playLightningAnimation,
+      setBrokenTexture,
     );
 
     expect(playLightningAnimation).toHaveBeenCalledOnce();
+    expect(arrowManager.playRandomEventPulses).not.toHaveBeenCalled();
     expect(removeOrganism).not.toHaveBeenCalled();
+    expect(setBrokenTexture).not.toHaveBeenCalled();
 
     applyLightningEffect?.();
 
-    expect(removeOrganism).toHaveBeenCalledOnce();
-    expect(removeOrganism).toHaveBeenCalledWith(target);
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["sapota"],
+      -80,
+    );
+    expect(setBrokenTexture).toHaveBeenCalledOnce();
+    expect(setBrokenTexture).toHaveBeenCalledWith(target);
+    expect(removeOrganism).not.toHaveBeenCalled();
     randomSpy.mockRestore();
   });
 
-  it("removes exactly one tree during Lightning Strike", () => {
+  it("damages exactly one tree during Lightning Strike", () => {
     const manager = new RandomEventManager();
     const acacia = {
       organismData: { id: "acacia" },
@@ -136,6 +147,7 @@ describe("RandomEventManager", () => {
       playRandomEventPulses: vi.fn(),
     } as unknown as ArrowManager;
     const removeOrganism = vi.fn();
+    const setBrokenTexture = vi.fn();
     let lightningEffect: (() => void) | undefined;
     const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0);
 
@@ -146,12 +158,19 @@ describe("RandomEventManager", () => {
       (effect) => {
         lightningEffect = effect;
       },
+      setBrokenTexture,
     );
 
     lightningEffect?.();
 
-    expect(removeOrganism).toHaveBeenCalledOnce();
-    expect(removeOrganism).toHaveBeenCalledWith(acacia);
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledOnce();
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["acacia"],
+      -80,
+    );
+    expect(setBrokenTexture).toHaveBeenCalledOnce();
+    expect(setBrokenTexture).toHaveBeenCalledWith(acacia);
+    expect(removeOrganism).not.toHaveBeenCalled();
     randomSpy.mockRestore();
   });
 
