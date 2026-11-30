@@ -13,6 +13,7 @@ import type { Connection } from "../types/Connection";
 import CursorManager from "../managers/CursorManager";
 import { glowConfig } from "../config/glowConfig";
 import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
+import { randomEventsConfig } from "../config/randomEventsConfig";
 import RandomEventManager from "../managers/RandomEventManager";
 
 export default class GameScene extends Phaser.Scene {
@@ -187,14 +188,14 @@ export default class GameScene extends Phaser.Scene {
         // spawns the second organism
         this.arrowManager.spawnNextOrganism();
       });
-      this.time.delayedCall(this.config.randomEventSpawnDelayMs, () => {
+      this.time.delayedCall(randomEventsConfig.spawnDelayMs, () => {
         this.randomEventManager.startRandomEvents(
           this,
           this.organismManager.getOrganisms(),
           this.arrowManager,
-          this.config.randomEventCheckIntervalMs,
-          this.config.randomEventChance,
-          this.config.randomEventMaxPerGame,
+          randomEventsConfig.checkIntervalMs,
+          randomEventsConfig.spawnChance,
+          randomEventsConfig.maxEventsPerGame,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
           (organism) => this.setBrokenTexture(organism),
