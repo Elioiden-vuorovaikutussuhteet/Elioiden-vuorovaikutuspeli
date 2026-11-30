@@ -263,6 +263,44 @@ export default function OrganismsTab({
     }
   }
 
+    function handleDeleteRelation(index: number) {
+      update((prev) => {
+        const rel = prev.relations[index];
+        if (!rel) return prev;
+
+        const interactionId = getInteractionId(rel.source, rel.target);
+        const nextRelations = prev.relations.filter((_, i) => i !== index);
+
+        const stillUsed = nextRelations.some(
+          (r) => getInteractionId(r.source, r.target) === interactionId,
+        );
+        const nextPopupTexts = { ...prev.popupTexts };
+        if (!stillUsed) delete nextPopupTexts[interactionId];
+
+        return {
+          ...prev,
+          relations: nextRelations,
+          popupTexts: nextPopupTexts,
+        };
+      });
+      setFormVersion((v) => v + 1);
+    }
+
+  const [deleteRelationIndex, setDeleteRelationIndex] = useState<number | null>(null);
+  
+  const relationToDelete = deleteRelationIndex !== null ? relations[deleteRelationIndex] : undefined;
+
+  function handleConfirmDeleteRelation() {
+    if (deleteRelationIndex === null) return;
+
+    handleDeleteRelation(deleteRelationIndex);
+    setDeleteRelationIndex(null);
+  }
+
+  function handleCancelDeleteRelation() {
+    setDeleteRelationIndex(null);
+  }
+
 
   return (
     <Box sx={{ mt: 3 }}>
@@ -307,6 +345,7 @@ export default function OrganismsTab({
             }))
           }
           onDeleteOrganism={(id) => setDeleteConfirmId(id)}
+          onDeleteRelation={(index) => setDeleteRelationIndex(index)}
           formVersion={formVersion}
         />
       </Box>
@@ -361,6 +400,41 @@ export default function OrganismsTab({
 
           <Button
             onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+            <Dialog
+        open={relationToDelete !== undefined}
+        onClose={handleCancelDeleteRelation}
+      >
+        <DialogTitle>Delete relation?</DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete the relation{" "}
+            <strong>
+              {organisms.find((o) => o.id === relationToDelete?.source)?.name ??
+                relationToDelete?.source}
+              {" → "}
+              {organisms.find((o) => o.id === relationToDelete?.target)?.name ??
+                relationToDelete?.target}
+            </strong>
+            ? This will also delete its popup text. This action cannot be
+            undone.
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={handleCancelDeleteRelation} color="inherit">
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDeleteRelation}
             color="error"
             variant="contained"
           >
