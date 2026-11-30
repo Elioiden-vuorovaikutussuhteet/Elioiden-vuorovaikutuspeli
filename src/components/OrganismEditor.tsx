@@ -2,6 +2,7 @@ import {
   Box,
   Typography,
   Divider,
+  Button,
 } from "@mui/material";
 import DynamicForm from '../components/DynamicForm';
 import {
@@ -23,6 +24,8 @@ interface OrganismEditorProps {
 
   selectedOrganismId: string;
 
+  formVersion: number
+
   onOrganismChange: (
     originalId: string,
     organism: OrganismData
@@ -37,6 +40,8 @@ interface OrganismEditorProps {
     interactionId: string,
     popupText: PopupText
   ) => void;
+
+  onDeleteOrganism: (id: string) => void;
 }
 
 function OrganismEditor({
@@ -44,9 +49,11 @@ function OrganismEditor({
   relations,
   popupTexts,
   selectedOrganismId,
+  formVersion,
   onOrganismChange,
   onRelationChange,
   onPopupTextChange,
+  onDeleteOrganism,
 }: OrganismEditorProps) {
 
   const selectedIndex = organisms.findIndex(
@@ -90,7 +97,7 @@ function OrganismEditor({
       </Typography>
 
       <DynamicForm
-        key={`organism-${selectedIndex}`}
+        key={`organism-${selectedIndex}-${formVersion}`}
         schema={organismSchema}
         defaults={selectedOrganism}
         organisms={organisms}
@@ -101,6 +108,14 @@ function OrganismEditor({
           );
         }}
       />
+
+      <Button
+        color="error"
+        variant="outlined"
+        onClick={() => onDeleteOrganism(selectedOrganismId)}
+      >
+        Delete Organism
+      </Button>
 
       <Divider sx={{ my: 4 }} />
 
@@ -144,7 +159,7 @@ function OrganismEditor({
             </Typography>
 
             <DynamicForm
-              key={`relation-${index}`}
+              key={`relation-${index}-${formVersion}`}
               schema={relationSchema}
               defaults={relation}
               organisms={organisms}
@@ -164,7 +179,7 @@ function OrganismEditor({
             </Typography>
 
             <DynamicForm
-              key={`popup-${interactionId}`}
+              key={`popup-${interactionId}-${formVersion}`}
               schema={popupTextSchema}
               defaults={
                 popupText ?? ({} as PopupText)
