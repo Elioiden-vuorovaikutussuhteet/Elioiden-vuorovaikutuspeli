@@ -136,6 +136,14 @@ export default class GameScene extends Phaser.Scene {
       initialOrganism.id,
     );
 
+    this.scene.launch("CarcassScene", {
+      gameScene: this,
+      camera: this.cameras.main,
+      uiCamera: this.uiCamera,
+      getOrganism: (id: string) => this.organismManager.getOrganismMap().get(id),
+      assetsPath: this.config.assetsPath,
+    });
+
     this.input.on(
       "pointerdown",
       (

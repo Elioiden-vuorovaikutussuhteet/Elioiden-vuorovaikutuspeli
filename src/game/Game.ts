@@ -8,6 +8,7 @@ import PopupScene from "./scenes/PopupScene";
 import GameOverScene from "./scenes/GameOverScene";
 import { LightningScene } from "./scenes/LightningScene";
 import OrganismInfoScene from "./scenes/OrganismInfoScene";
+import CarcassScene from "./scenes/CarcassScene";
 
 export function createGame(parent: HTMLElement) {
   return new Phaser.Game({
@@ -16,7 +17,7 @@ export function createGame(parent: HTMLElement) {
     height: window.innerHeight,
     parent,
     backgroundColor: "#f9f980",
-    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, OptionsScene, SettingsScene, LightningScene, OrganismInfoScene],
+    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, OptionsScene, SettingsScene, LightningScene, OrganismInfoScene, CarcassScene],
     scale: {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
