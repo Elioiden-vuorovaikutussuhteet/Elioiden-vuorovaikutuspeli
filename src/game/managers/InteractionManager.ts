@@ -75,7 +75,7 @@ export default class InteractionManager {
     const startingId = startingOrganism.organismData.id;
     
     let originId: string | undefined;
-    let initialHealthChange = 0;
+    let initialHealthChange: number;
 
     if (arrowOriginOrganism instanceof Organism) {
       originId = arrowOriginOrganism.organismData.id;
