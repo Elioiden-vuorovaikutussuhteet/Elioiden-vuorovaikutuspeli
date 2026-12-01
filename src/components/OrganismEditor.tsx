@@ -16,6 +16,7 @@ import {
   getInteractionId,
 } from "../game/data/popupTexts";
 import { organismRegistry } from "../game/data/organismRegistry";
+import AddRelationForm from "./AddRelation";
 
 interface OrganismEditorProps {
   organisms: OrganismData[];
@@ -43,6 +44,11 @@ interface OrganismEditorProps {
 
   onDeleteOrganism: (id: string) => void;
   onDeleteRelation: (index: number) => void;
+
+  onAddRelation: (
+    relation: OrganismsRelations,
+    popupText: PopupText | null
+  ) => void;
 }
 
 function OrganismEditor({
@@ -56,6 +62,7 @@ function OrganismEditor({
   onPopupTextChange,
   onDeleteOrganism,
   onDeleteRelation,
+  onAddRelation,
 }: OrganismEditorProps) {
 
   const selectedIndex = organisms.findIndex(
@@ -132,6 +139,17 @@ function OrganismEditor({
         </Typography>
       )}
 
+      
+      <AddRelationForm
+        key={`add-relation-${selectedOrganismId}-${formVersion}`}
+        sourceId={selectedOrganismId}
+        organisms={organisms}
+        relations={relations}
+        relationSchema={relationSchema}
+        popupTextSchema={popupTextSchema}
+        onAdd={onAddRelation}
+      />
+
       {outgoingRelations.map(({ relation, index }) => {
 
         const interactionId = getInteractionId(
@@ -146,7 +164,7 @@ function OrganismEditor({
           key={`${interactionId}-${index}`}
           sx={{
             border: "1px solid",
-            borderColor: "#cbd5e1",
+            borderColor: "#9bbee9",
             borderRadius: 2,
             p: 3,
             mb: 4,

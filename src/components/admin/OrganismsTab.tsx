@@ -176,6 +176,22 @@ export default function OrganismsTab({
     });
   }
 
+  function handleAddRelation(
+    relation: OrganismsRelations,
+    popupText: PopupText | null,
+  ) {
+    update((prev) => {
+      const interactionId = getInteractionId(relation.source, relation.target);
+      return {
+        ...prev,
+        relations: [...prev.relations, relation],
+        popupTexts: popupText
+          ? { ...prev.popupTexts, [interactionId]: popupText }
+          : prev.popupTexts,
+      };
+    });
+  }
+
   async function handleSave() {
     if (readOnly) return;
     setSaving(true);
@@ -346,6 +362,7 @@ export default function OrganismsTab({
           }
           onDeleteOrganism={(id) => setDeleteConfirmId(id)}
           onDeleteRelation={(index) => setDeleteRelationIndex(index)}
+          onAddRelation={handleAddRelation}
           formVersion={formVersion}
         />
       </Box>
