@@ -61,7 +61,7 @@ export default class InteractionManager {
 
   public async interactionPulse(
     startingOrganism: Organism,
-    arrowOriginOrganism: Organism,
+    arrowOriginOrganism: Organism | number,
   ) {
     if (this.activePulseId !== -1) {
       this.fastForwardPulseId = this.activePulseId;
@@ -73,19 +73,27 @@ export default class InteractionManager {
     const depthGroups = new Map<number, string[]>();
 
     const startingId = startingOrganism.organismData.id;
-    const originId = arrowOriginOrganism.organismData.id;
+    
+    let originId: string | undefined;
+    let initialHealthChange = 0;
 
+    if (arrowOriginOrganism instanceof Organism) {
+      originId = arrowOriginOrganism.organismData.id;
+
+      const initialRelationData = getRelation(originId, startingId);
+
+      initialHealthChange =
+        this.config.initialBaseHealthChange *
+        initialRelationData.mult *
+        initialRelationData.value *
+        Math.sqrt(
+          Math.max(0, arrowOriginOrganism.hp) /
+            this.config.hpNormalizationDivisor,
+        );
+    } else {
+      initialHealthChange = arrowOriginOrganism
+    }
     const outgoingArrowsByOrganism = new Map<string, Connection[]>();
-
-    const initialRelationData = getRelation(originId, startingId);
-    const initialHealthChange =
-      this.config.initialBaseHealthChange *
-      initialRelationData.mult *
-      initialRelationData.value *
-      Math.sqrt(
-        Math.max(0, arrowOriginOrganism.hp) /
-          this.config.hpNormalizationDivisor,
-      );
 
     if (Math.abs(initialHealthChange) <= MIN_HP_CHANGE_THRESHOLD) {
       return;
@@ -93,7 +101,9 @@ export default class InteractionManager {
     this.activePulseId = pulseId;
     this.onPulseStart?.();
 
-    this.pulseAnimationCallback(originId, startingId, initialHealthChange);
+    if (originId !== undefined) {
+      this.pulseAnimationCallback(originId, startingId, initialHealthChange);
+    }
 
     await this.waitForPulse(pulseId);
     // if (pulseId !== this.activePulseId) return;
@@ -101,7 +111,7 @@ export default class InteractionManager {
     startingOrganism.changeHealth(initialHealthChange, pulseId);
 
     for (const arrow of this.interactions) {
-      if (arrow.from === originId && arrow.to === startingId) {
+      if (originId !== undefined && arrow.from === originId && arrow.to === startingId) {
         continue;
       }
 
