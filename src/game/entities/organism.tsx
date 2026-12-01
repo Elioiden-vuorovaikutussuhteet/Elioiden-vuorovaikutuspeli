@@ -136,7 +136,11 @@ export default class Organism extends Phaser.GameObjects.Sprite {
       1 + ((this.hp - initialHp) / initialHp) * scaleTween.sensitivity;
 
     const newScale =
-      this.baseScale * Math.max(scaleTween.minHealthRatio, healthRatio);
+      this.baseScale *
+      Math.min(
+        scaleTween.maxHealthRatio,
+        Math.max(scaleTween.minHealthRatio, healthRatio),
+      );
 
     this.scene.tweens.add({
       targets: [this, this.duplicateContainer],
@@ -264,9 +268,7 @@ export default class Organism extends Phaser.GameObjects.Sprite {
     if (this.organismData.growth_types.includes("multiply")) {
       this.updateDuplicates();
     }
-    if (this.organismData.growth_types.includes("grow")) {
-      this.changeScale();
-    }
+    this.changeScale();
   }
 
   public override setPosition(
