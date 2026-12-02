@@ -19,6 +19,7 @@ export default class RandomEventManager {
     maxOccurrencesPerGame = 4,
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
+    setBrokenTexture?: (organism: Organism) => void,
   ): void {
     if (this.randomEventTimer) return;
     this.maxOccurrencesPerGame = maxOccurrencesPerGame;
@@ -34,6 +35,7 @@ export default class RandomEventManager {
           arrowManager,
           removeOrganism,
           playLightningAnimation,
+          setBrokenTexture,
         );
       }
     }, checkIntervalMs);
@@ -51,6 +53,7 @@ export default class RandomEventManager {
     arrowManager: ArrowManager,
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
+    setBrokenTexture?: (organism: Organism) => void,
   ): void {
     if (this.totalOccurrences >= this.maxOccurrencesPerGame) {
       this.stopRandomEvents();
@@ -111,23 +114,29 @@ export default class RandomEventManager {
       return;
     }
 
-    // healthchange parameter is damaging if type is "damage", otherwise heal
     const healthChange =
-    event.effect.type === "damage"
-    ? -event.effect.amount
-    : event.effect.amount;
+      event.effect.type === "damage"
+        ? -event.effect.amount
+        : event.effect.amount;
 
+    const applyHealthChange = () => {
+      if (event.id === "lightningStrike") {
+        targets.forEach((organism) => setBrokenTexture?.(organism));
+      }
 
-    arrowManager.playRandomEventPulses(
-    targets.map((organism) => organism.organismData.id),
-    healthChange,
-  );
+      arrowManager.playRandomEventPulses(
+        targets.map((organism) => organism.organismData.id),
+        healthChange,
+      );
 
+      console.log("RANDOM EVENT HAPPENED", `${event.name} happened`);
+    };
 
-    console.log(
-      "RANDOM EVENT HAPPENED",
-      `${event.name} happened`,
-    );
+    if (event.id === "lightningStrike" && playLightningAnimation) {
+      playLightningAnimation(applyHealthChange);
+    } else {
+      applyHealthChange();
+    }
   }
 
 // Weighted random selection is used to select random event

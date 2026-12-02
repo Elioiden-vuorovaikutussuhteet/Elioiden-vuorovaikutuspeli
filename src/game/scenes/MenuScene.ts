@@ -11,6 +11,11 @@ export default class MenuScene extends Phaser.Scene {
     this.config = resolvedConfig;
   }
 
+  preload() {
+    this.load.setPath("assets");
+    this.load.image("title", "title.png");
+  }
+
   create() {
     const centerX = this.cameras.main.centerX;
     const centerY = this.cameras.main.centerY;
@@ -34,8 +39,31 @@ export default class MenuScene extends Phaser.Scene {
     );
     border.strokeRoundedRect(x, y, width, height, cornerRadius);
 
+    const customTitle = this.config.title.trim();
+    if (customTitle) {
+      this.add
+        .text(centerX, centerY - 40, customTitle, {
+          fontFamily: this.config.text.fontFamily,
+          fontSize: "36px",
+          fontStyle: "bold",
+          color: this.config.text.color,
+          wordWrap: { width: width * 0.9 },
+          align: "center",
+        })
+        .setOrigin(0.5);
+    } else {
+      const title = this.add
+        .image(centerX, centerY - 40, "title")
+        .setOrigin(0.5);
+
+      const maxTitleWidth = width * 0.9;
+      if (title.width > maxTitleWidth) {
+        title.setScale(maxTitleWidth / title.width);
+      }
+    }
+
     this.add
-      .text(centerX, centerY, this.config.text.label, {
+      .text(centerX, centerY + 70, this.config.text.label, {
         fontFamily: this.config.text.fontFamily,
         fontSize: this.config.text.fontSize,
         fontStyle: this.config.text.fontStyle,
