@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { pool } from "./db";
 import { requireAdmin } from "./auth";
+import { pruneProfileImages } from "./imageRoutes";
 import { configRegistry } from "../src/game/config/configRegistry";
 import { deepMerge } from "./utils/deepMerge";
 import { organisms } from "../src/game/data/organisms";
@@ -186,6 +187,10 @@ router.put<{ profileId: string; domain: string }>(
         [profileId, domain, JSON.stringify(parsed.data)],
       );
 
+      if (domain === "ecosystem") {
+        await pruneProfileImages(profileId);
+      }
+
       res.json({
         profileId,
         domain,
@@ -231,6 +236,11 @@ router.delete<{ profileId: string; domain: string }>(
         "DELETE FROM game_configs WHERE profile_id = $1 AND domain = $2",
         [profileId, domain],
       );
+
+      if (domain === "ecosystem") {
+        await pruneProfileImages(profileId);
+      }
+
       res.json({ profileId, domain, config: entry.defaults, reset: true });
     } catch (err) {
       console.error(`Failed to reset config [${profileId}/${domain}]:`, err);
