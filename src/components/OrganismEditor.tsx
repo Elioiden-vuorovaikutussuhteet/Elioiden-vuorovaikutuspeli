@@ -16,6 +16,7 @@ import {
   getInteractionId,
 } from "../game/data/popupTexts";
 import { organismRegistry } from "../game/data/organismRegistry";
+import AddRelationForm from "./AddRelation";
 
 interface OrganismEditorProps {
   organisms: OrganismData[];
@@ -42,6 +43,12 @@ interface OrganismEditorProps {
   ) => void;
 
   onDeleteOrganism: (id: string) => void;
+  onDeleteRelation: (index: number) => void;
+
+  onAddRelation: (
+    relation: OrganismsRelations,
+    popupText: PopupText | null
+  ) => void;
 }
 
 function OrganismEditor({
@@ -54,6 +61,8 @@ function OrganismEditor({
   onRelationChange,
   onPopupTextChange,
   onDeleteOrganism,
+  onDeleteRelation,
+  onAddRelation,
 }: OrganismEditorProps) {
 
   const selectedIndex = organisms.findIndex(
@@ -130,6 +139,17 @@ function OrganismEditor({
         </Typography>
       )}
 
+      
+      <AddRelationForm
+        key={`add-relation-${selectedOrganismId}-${formVersion}`}
+        sourceId={selectedOrganismId}
+        organisms={organisms}
+        relations={relations}
+        relationSchema={relationSchema}
+        popupTextSchema={popupTextSchema}
+        onAdd={onAddRelation}
+      />
+
       {outgoingRelations.map(({ relation, index }) => {
 
         const interactionId = getInteractionId(
@@ -144,7 +164,7 @@ function OrganismEditor({
           key={`${interactionId}-${index}`}
           sx={{
             border: "1px solid",
-            borderColor: "#cbd5e1",
+            borderColor: "#9bbee9",
             borderRadius: 2,
             p: 3,
             mb: 4,
@@ -192,7 +212,14 @@ function OrganismEditor({
                 );
               }}
             />
-
+            <Button
+              color="error"
+              variant="outlined"
+              sx={{ mt: 2 }}
+              onClick={() => onDeleteRelation(index)}
+            >
+              Delete Relation
+            </Button>
           </Box>
         );
       })}

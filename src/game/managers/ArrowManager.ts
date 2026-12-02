@@ -41,6 +41,9 @@ export default class ArrowManager {
 
   public organismSpawnOrder: string[] = [...spawnOrder.spawnOrder];
   private nextOrganismToSpawn = 0;
+  private gameCompleted = false;
+  private activePulsePromise?: Promise<void>;
+  public onGameComplete?: () => void;
 
   private knownOrganisms = new Map<string, Organism>();
   private draggableOrganisms = new WeakSet<Organism>();
@@ -133,11 +136,11 @@ export default class ArrowManager {
 
   public arrowChecker(organism: Organism): void {
     if (this.cursorMode) {
-    this.scene.scene.launch("OrganismInfoScene", {
-      organismId: organism.organismData.id,
-    });
-    return;
-  }
+      this.scene.scene.launch("OrganismInfoScene", {
+        organismId: organism.organismData.id,
+      });
+      return;
+    }
     if (this.scene.input?.activePointer?.event?.shiftKey) return;
 
     this.knownOrganisms.set(organism.organismData.id, organism);
@@ -181,7 +184,10 @@ export default class ArrowManager {
         this.scene.scene.launch("PopupScene", { textId });
         this.scoreManager.getMoney();
 
-        this.interactionManager.interactionPulse(second, first);
+        this.activePulsePromise = this.interactionManager.interactionPulse(
+          second,
+          first,
+        );
         this.recalculateLayout();
       } else {
         this.scoreManager.loseMoney();
@@ -224,6 +230,16 @@ export default class ArrowManager {
 
   public checkProgress(): void {
     if (!this.connectionManager.checkConnections()) return;
+
+    if (this.nextOrganismToSpawn >= this.organismSpawnOrder.length) {
+      if (!this.gameCompleted) {
+        this.gameCompleted = true;
+        void Promise.resolve(this.activePulsePromise).then(() => {
+          this.onGameComplete?.();
+        });
+      }
+      return;
+    }
 
     this.spawnNextOrganism();
   }

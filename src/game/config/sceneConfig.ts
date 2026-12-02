@@ -37,6 +37,7 @@ export const GameSceneConfigSchema = z.object({
   scenes: z.object({
     menu: z.string(),
     gameOver: z.string(),
+    end: z.string(),
     options: z.string(),
   }),
   assetsPath: z.string(),
@@ -67,6 +68,7 @@ export const gameSceneConfig: GameSceneConfig = {
   scenes: {
     menu: "MenuScene",
     gameOver: "GameOverScene",
+    end: "EndScene",
     options: "OptionsScene",
   },
   assetsPath: "assets",
@@ -109,6 +111,7 @@ export const MenuSceneConfigSchema = OverlayBoxStyleSchema.extend({
   closeEvent: z.string(),
   width: z.number(),
   height: z.number(),
+  title: z.string(),
   text: z.object({
     label: z.string(),
     fontFamily: z.string(),
@@ -126,8 +129,9 @@ export const menuSceneConfig: MenuSceneConfig = {
   key: "MenuScene",
   targetSceneKey: "GameScene",
   closeEvent: "menuClosed",
-  width: 400,
-  height: 200,
+  width: 600,
+  height: 300,
+  title: "",
   text: {
     label: "Start Game",
     fontFamily: "monospace",
@@ -603,5 +607,104 @@ export const organismInfoSceneConfig: OrganismInfoSceneConfig = {
   closeButton: {
     bottomOffset: 30,
     event: "closeButtonClicked",
+  },
+};
+
+export const EndSceneConfigSchema = OverlayBoxStyleSchema.extend({
+  key: z.string(),
+  scenesToStop: z.array(z.string()),
+  restartSceneKey: z.string(),
+  width: z.number(),
+  height: z.number(),
+  titleText: z.object({
+    label: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    origin: z.number(),
+  }),
+  messageText: z.object({
+    label: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    wordWrapWidthRatio: z.number(),
+    origin: z.number(),
+  }),
+  scoreText: z.object({
+    labelPrefix: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    origin: z.number(),
+  }),
+  closeButton: z.object({
+    label: z.string(),
+    offsetX: z.number(),
+    offsetY: z.number(),
+    width: z.number(),
+  }),
+  retryButton: z.object({
+    label: z.string(),
+    offsetX: z.number(),
+    offsetY: z.number(),
+    width: z.number(),
+  }),
+});
+
+export type EndSceneConfig = z.infer<typeof EndSceneConfigSchema>;
+
+export const endSceneConfig: EndSceneConfig = {
+  ...defaultOverlayBoxStyle,
+  key: "EndScene",
+  scenesToStop: ["PopupScene", "OrganismInfoScene"],
+  restartSceneKey: "GameScene",
+  width: 500,
+  height: 280,
+  titleText: {
+    label: "Congratulations!",
+    offsetY: -85,
+    fontFamily: "monospace",
+    fontSize: "30px",
+    fontStyle: "bold",
+    color: "#ffd900",
+    origin: 0.5,
+  },
+  messageText: {
+    label: "All relationships have been discovered!",
+    offsetY: -30,
+    fontFamily: "monospace",
+    fontSize: "20px",
+    fontStyle: "",
+    color: "#ffffff",
+    wordWrapWidthRatio: 0.85,
+    origin: 0.5,
+  },
+  scoreText: {
+    labelPrefix: "Final Score: ",
+    offsetY: 20,
+    fontFamily: "monospace",
+    fontSize: "20px",
+    fontStyle: "bold",
+    color: "#ffffff",
+    origin: 0.5,
+  },
+  closeButton: {
+    label: "Go Back",
+    offsetX: -95,
+    offsetY: 85,
+    width: 150,
+  },
+  retryButton: {
+    label: "Restart Game",
+    offsetX: 95,
+    offsetY: 85,
+    width: 150,
   },
 };
