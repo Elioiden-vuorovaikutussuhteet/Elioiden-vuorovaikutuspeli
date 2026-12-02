@@ -42,7 +42,7 @@ export default class GameScene extends Phaser.Scene {
       this.load.image(image.key, image.file);
     }
   }
-   
+
   create() {
     this.cameraManager = new CameraManager(this);
     this.uiCamera = this.cameraManager.getUICamera();
@@ -61,7 +61,8 @@ export default class GameScene extends Phaser.Scene {
       organismMap,
       rightConnections,
       (organism) => this.arrowManager.arrowChecker(organism),
-      (organism, amount, initialHP) => this.glowManager.healthChanged(organism, amount, initialHP),
+      (organism, amount, initialHP) =>
+        this.glowManager.healthChanged(organism, amount, initialHP),
     );
     this.interactionManager = new InteractionManager(
       organismMap,
@@ -109,13 +110,13 @@ export default class GameScene extends Phaser.Scene {
         }
 
         this.deleteOrganism(organism);
-      }
+      };
     }
     if (typeof window !== "undefined") {
-      window.lightning = ()  => {
+      window.lightning = () => {
         this.playLightningAnimation();
-      }
-        }
+      };
+    }
 
     this.scoreManager.outOfMoney = () => {
       this.randomEventManager.stopRandomEvents();
@@ -125,16 +126,18 @@ export default class GameScene extends Phaser.Scene {
 
     this.arrowManager.onGameComplete = () => {
       this.randomEventManager.stopRandomEvents();
-      this.scene.pause();
-      this.scene.launch(this.config.scenes.end, {
-        score: this.scoreManager.money,
+      this.time.delayedCall(1000, () => {
+        this.scene.pause();
+        this.scene.launch(this.config.scenes.end, {
+          score: this.scoreManager.money,
+        });
+        this.scene.bringToTop(this.config.scenes.end);
       });
-      this.scene.bringToTop(this.config.scenes.end);
     };
 
     this.arrowManager.createArrowButtons(centerX, this.config.menuButton.y);
     this.cursorManager.createCursorButton(centerX, this.config.menuButton.y);
-    
+
     // spawns the first organism on the spawnorder
     this.arrowManager.spawnNextOrganism();
 
@@ -248,9 +251,7 @@ export default class GameScene extends Phaser.Scene {
     this.deleteOrganism(organism);
   }
 
-  private playLightningAnimation(
-    lightningEffects?: () => void,
-  ): void {
+  private playLightningAnimation(lightningEffects?: () => void): void {
     if (this.scene.isActive?.("LightningScene")) return;
 
     this.scene.pause();
