@@ -37,6 +37,7 @@ export const GameSceneConfigSchema = z.object({
   scenes: z.object({
     menu: z.string(),
     gameOver: z.string(),
+    end: z.string(),
     options: z.string(),
   }),
   assetsPath: z.string(),
@@ -67,6 +68,7 @@ export const gameSceneConfig: GameSceneConfig = {
   scenes: {
     menu: "MenuScene",
     gameOver: "GameOverScene",
+    end: "EndScene",
     options: "OptionsScene",
   },
   assetsPath: "assets",
@@ -678,7 +680,7 @@ export const endSceneConfig: EndSceneConfig = {
     label: "All relationships have been discovered!",
     offsetY: -30,
     fontFamily: "monospace",
-    fontSize: "18px",
+    fontSize: "20px",
     fontStyle: "",
     color: "#ffffff",
     wordWrapWidthRatio: 0.85,
