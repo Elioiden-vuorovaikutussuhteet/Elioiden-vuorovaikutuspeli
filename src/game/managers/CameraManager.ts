@@ -31,64 +31,133 @@ export default class CameraManager {
     this.uiCamera.setZoom(1);
   }
 
+  private zoomAt(
+    cam: Phaser.Cameras.Scene2D.Camera,
+    x: number,
+    y: number,
+    targetZoom: number,
+  ) {
+    const newZoom = Phaser.Math.Clamp(
+      targetZoom,
+      cameraConfig.minZoom,
+      cameraConfig.maxZoom,
+    );
+    if (newZoom === cam.zoom) return;
+
+    const zoomDelta = 1 / cam.zoom - 1 / newZoom;
+    cam.scrollX += (x - cam.width / 2) * zoomDelta;
+    cam.scrollY += (y - cam.height / 2) * zoomDelta;
+    cam.zoom = newZoom;
+  }
+
   private setupCameraZoom(cam: Phaser.Cameras.Scene2D.Camera) {
     this.scene.input.on(
       "wheel",
-      (pointer: Phaser.Input.Pointer, _go: unknown[], _dx: number, dy: number) => {
-        const oldZoom = cam.zoom;
-        const zoomFactor =
+      (
+        pointer: Phaser.Input.Pointer,
+        _go: unknown[],
+        _dx: number,
+        dy: number,
+      ) => {
+        const factor =
           dy < 0 ? cameraConfig.zoomInFactor : cameraConfig.zoomOutFactor;
-        const newZoom = Phaser.Math.Clamp(
-          oldZoom * zoomFactor,
-          cameraConfig.minZoom,
-          cameraConfig.maxZoom,
-        );
-
-        if (newZoom === oldZoom) return;
-
-        const centerX = cam.width / 2;
-        const centerY = cam.height / 2;
-
-        const zoomDelta = 1 / oldZoom - 1 / newZoom;
-        cam.scrollX += (pointer.x - centerX) * zoomDelta;
-        cam.scrollY += (pointer.y - centerY) * zoomDelta;
-
-        cam.zoom = newZoom;
+        this.zoomAt(cam, pointer.x, pointer.y, cam.zoom * factor);
       },
     );
   }
 
   private setupCameraDrag(cam: Phaser.Cameras.Scene2D.Camera) {
     this.scene.input.mouse?.disableContextMenu();
-    let isDragging = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
+    if (!this.scene.input.pointer2) {
+      this.scene.input.addPointer?.(1);
+    }
 
-    this.scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      if (pointer.rightButtonDown()) {
-        isDragging = true;
-        dragStartX = pointer.x;
-        dragStartY = pointer.y;
-      }
-    });
+    const touches = new Map<
+      number,
+      { pointer: Phaser.Input.Pointer; canPan: boolean }
+    >();
+    let mouseDragId: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let lastPinchDist = 0;
 
-    this.scene.input.on("pointerup", (pointer: Phaser.Input.Pointer) => {
-      if (pointer.rightButtonReleased()) {
-        isDragging = false;
+    const pinchDistance = () => {
+      const [t1, t2] = touches.values();
+      return t1 && t2
+        ? Phaser.Math.Distance.Between(
+            t1.pointer.x,
+            t1.pointer.y,
+            t2.pointer.x,
+            t2.pointer.y,
+          )
+        : 0;
+    };
+
+    this.scene.input.on(
+      "pointerdown",
+      (
+        pointer: Phaser.Input.Pointer,
+        currentlyOver?: Phaser.GameObjects.GameObject[],
+      ) => {
+        if (pointer.rightButtonDown()) {
+          mouseDragId = pointer.id;
+          lastX = pointer.x;
+          lastY = pointer.y;
+        } else if (pointer.wasTouch && touches.size < 2) {
+          touches.set(pointer.id, {
+            pointer,
+            canPan: (currentlyOver?.length ?? 0) === 0,
+          });
+          lastPinchDist = pinchDistance();
+          lastX = pointer.x;
+          lastY = pointer.y;
+        }
+      },
+    );
+
+    const stopDrag = (pointer: Phaser.Input.Pointer) => {
+      if (pointer.id === mouseDragId && pointer.rightButtonReleased()) {
+        mouseDragId = null;
       }
-    });
+      if (touches.delete(pointer.id)) {
+        lastPinchDist = 0;
+        const [remaining] = touches.values();
+        if (remaining) {
+          lastX = remaining.pointer.x;
+          lastY = remaining.pointer.y;
+        }
+      }
+    };
+
+    this.scene.input.on("pointerup", stopDrag);
+    this.scene.input.on("pointerupoutside", stopDrag);
 
     this.scene.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
-      if (isDragging) {
-        const dx = pointer.x - dragStartX;
-        const dy = pointer.y - dragStartY;
+      const entry = touches.get(pointer.id);
+      if (entry) entry.pointer = pointer;
 
-        cam.scrollX -= dx / cam.zoom;
-        cam.scrollY -= dy / cam.zoom;
-
-        dragStartX = pointer.x;
-        dragStartY = pointer.y;
+      if (touches.size === 2 && entry) {
+        const [t1, t2] = touches.values();
+        const dist = pinchDistance();
+        if (t1 && t2 && lastPinchDist > 0 && dist > 0) {
+          this.zoomAt(
+            cam,
+            (t1.pointer.x + t2.pointer.x) / 2,
+            (t1.pointer.y + t2.pointer.y) / 2,
+            cam.zoom * (dist / lastPinchDist),
+          );
+        }
+        lastPinchDist = dist;
+        return;
       }
+
+      const isSingleTouchPan = touches.size === 1 && entry?.canPan;
+      if (pointer.id !== mouseDragId && !isSingleTouchPan) return;
+
+      cam.scrollX -= (pointer.x - lastX) / cam.zoom;
+      cam.scrollY -= (pointer.y - lastY) / cam.zoom;
+      lastX = pointer.x;
+      lastY = pointer.y;
     });
   }
 
