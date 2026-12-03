@@ -11,12 +11,14 @@ const FORMAT_TO_MIME: Record<string, string> = {
   jpg: "image/jpeg",
   webp: "image/webp",
 };
+const MAX_FILE_SIZE_MB = 1;
+const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 const MAX_DIMENSION = 512;
 const IMAGE_URL_RE = /\/api\/images\/([0-9a-f-]{36})/gi;
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: MAX_FILE_SIZE_BYTES },
   fileFilter: (_req, file, cb) => {
     if (ALLOWED_TYPES.has(file.mimetype)) cb(null, true);
     else cb(new Error("Only PNG, JPEG, and WebP images are allowed"));
@@ -54,11 +56,13 @@ router.post(
     }
     upload(req, res, (err) => {
       if (err) {
-        const status =
-          err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE"
-            ? 413
-            : 400;
-        res.status(status).json({ error: err.message });
+        if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+          res
+            .status(413)
+            .json({ error: `Image must be at most ${MAX_FILE_SIZE_MB} MB` });
+          return;
+        }
+        res.status(400).json({ error: err.message });
         return;
       }
       next();

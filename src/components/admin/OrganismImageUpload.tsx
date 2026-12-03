@@ -2,33 +2,11 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import { resolveOrganismImageUrl } from "../../game/data/organisms";
 
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_DIMENSION = 512;
-
 interface OrganismImageUploadProps {
   profileId: string;
   imageUrl: string;
   readOnly?: boolean;
   onChange: (url: string) => void;
-}
-
-function readImageDimensions(
-  file: File,
-): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Could not read image dimensions."));
-    };
-    img.src = url;
-  });
 }
 
 export function OrganismImageUpload({
@@ -50,23 +28,9 @@ export function OrganismImageUpload({
     e.target.value = "";
     if (!file) return;
 
-    if (!ALLOWED_TYPES.has(file.type)) {
-      setError("Only PNG, JPEG, and WebP images are allowed.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError("Image must be 5 MB or smaller.");
-      return;
-    }
-
     setError(null);
     setUploading(true);
     try {
-      const { width, height } = await readImageDimensions(file);
-      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
-        setError(`Image must be at most ${MAX_DIMENSION} x ${MAX_DIMENSION} px.`);
-        return;
-      }
       const form = new FormData();
       form.append("image", file);
 
@@ -76,7 +40,14 @@ export function OrganismImageUpload({
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data?.error || `Upload failed (${res.status})`);
+        const fallback =
+          res.status === 413
+            ? "Image file is too large"
+            : `Upload failed (${res.status})`;
+        throw new Error(data?.error || fallback);
+      }
+      if (!data?.url) {
+        throw new Error("Upload failed");
       }
 
       onChange(data.url);
