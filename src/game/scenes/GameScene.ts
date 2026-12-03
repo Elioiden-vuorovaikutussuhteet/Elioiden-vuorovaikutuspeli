@@ -14,6 +14,7 @@ import CursorManager from "../managers/CursorManager";
 import { glowConfig } from "../config/glowConfig";
 import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
 import RandomEventManager from "../managers/RandomEventManager";
+import { organisms } from "../data/organisms";
 
 export default class GameScene extends Phaser.Scene {
   private cameraManager!: CameraManager;
@@ -40,6 +41,20 @@ export default class GameScene extends Phaser.Scene {
     this.load.setPath(this.config.assetsPath);
     for (const image of this.config.images) {
       this.load.image(image.key, image.file);
+    }
+
+    this.load.setPath();
+    const seen = new Set<string>();
+    for (const organism of organisms) {
+      const url = organism.texture; 
+      if (
+        url?.startsWith("/api/images/") &&
+        !seen.has(url) &&
+        !this.textures.exists(url)
+      ) {
+        seen.add(url);
+        this.load.image(url, url);
+      }
     }
   }
 

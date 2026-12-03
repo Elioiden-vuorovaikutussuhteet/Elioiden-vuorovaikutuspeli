@@ -1,14 +1,34 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Box, Button, Typography } from "@mui/material";
+import { resolveOrganismImageUrl } from "../../game/data/organisms";
 
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_DIMENSION = 512;
 
 interface OrganismImageUploadProps {
   profileId: string;
   imageUrl: string;
   readOnly?: boolean;
   onChange: (url: string) => void;
+}
+
+function readImageDimensions(
+  file: File,
+): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Could not read image dimensions."));
+    };
+    img.src = url;
+  });
 }
 
 export function OrganismImageUpload({
@@ -20,6 +40,10 @@ export function OrganismImageUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const previewSrc = imageUrl.trim()
+    ? resolveOrganismImageUrl(imageUrl.trim())
+    : "";
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -38,13 +62,18 @@ export function OrganismImageUpload({
     setError(null);
     setUploading(true);
     try {
+      const { width, height } = await readImageDimensions(file);
+      if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+        setError(`Image must be at most ${MAX_DIMENSION} x ${MAX_DIMENSION} px.`);
+        return;
+      }
       const form = new FormData();
       form.append("image", file);
 
-      const res = await fetch(
-        `/api/images/${encodeURIComponent(profileId)}`,
-        { method: "POST", body: form },
-      );
+      const res = await fetch(`/api/images/${encodeURIComponent(profileId)}`, {
+        method: "POST",
+        body: form,
+      });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         throw new Error(data?.error || `Upload failed (${res.status})`);
@@ -73,8 +102,8 @@ export function OrganismImageUpload({
     >
       <Box
         sx={{
-          width: 64,
-          height: 64,
+          width: 128,
+          height: 128,
           flexShrink: 0,
           display: "flex",
           alignItems: "center",
@@ -86,10 +115,10 @@ export function OrganismImageUpload({
           overflow: "hidden",
         }}
       >
-        {imageUrl ? (
+        {previewSrc ? (
           <Box
             component="img"
-            src={imageUrl}
+            src={previewSrc}
             alt="Organism preview"
             sx={{ width: "100%", height: "100%", objectFit: "contain" }}
           />

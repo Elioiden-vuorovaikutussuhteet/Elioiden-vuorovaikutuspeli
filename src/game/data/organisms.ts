@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { gameSceneConfig } from "../config/sceneConfig";
 
 export const OrganismSchema = z.object({
   id: z.string().min(1),
@@ -122,4 +123,14 @@ export const organismDataMap = new Map<string, OrganismData>(
 
 export function getOrganismData(id: string): OrganismData | undefined {
   return organismDataMap.get(id);
+}
+
+const ABSOLUTE_OR_ROOT_RE = /^(?:\/|https?:\/\/|\/\/|blob:|data:)/i;
+
+export function resolveOrganismImageUrl(image: string): string {
+  if (ABSOLUTE_OR_ROOT_RE.test(image)) return image;
+  const entry = gameSceneConfig.images.find((img) => img.key === image);
+  const file = entry ? entry.file : image;
+  const base = gameSceneConfig.assetsPath.replace(/^\/|\/$/g, "");
+  return `/${base}/${file}`;
 }
