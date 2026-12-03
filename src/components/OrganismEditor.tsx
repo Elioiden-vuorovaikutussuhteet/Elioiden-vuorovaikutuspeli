@@ -1,57 +1,38 @@
-import {
-  Box,
-  Typography,
-  Divider,
-  Button,
-} from "@mui/material";
-import DynamicForm from '../components/DynamicForm';
-import {
-  type OrganismData,
-} from "../game/data/organisms";
-import {
-  type OrganismsRelations,
-} from "../game/data/relations";
-import {
-  type PopupText,
-  getInteractionId,
-} from "../game/data/popupTexts";
+import { useState } from "react";
+import { Box, Typography, Divider, Button } from "@mui/material";
+import DynamicForm from "../components/DynamicForm";
+import { type OrganismData } from "../game/data/organisms";
+import { type OrganismsRelations } from "../game/data/relations";
+import { type PopupText, getInteractionId } from "../game/data/popupTexts";
 import { organismRegistry } from "../game/data/organismRegistry";
 import AddRelationForm from "./AddRelation";
+import { OrganismImageUpload } from "./admin/OrganismImageUpload";
 
 interface OrganismEditorProps {
+  profileId: string;
+  readOnly?: boolean;
+
   organisms: OrganismData[];
   relations: OrganismsRelations[];
   popupTexts: Record<string, PopupText>;
 
   selectedOrganismId: string;
+  formVersion: number;
 
-  formVersion: number
-
-  onOrganismChange: (
-    originalId: string,
-    organism: OrganismData
-  ) => void;
-
-  onRelationChange: (
-    index: number,
-    relation: OrganismsRelations
-  ) => void;
-
-  onPopupTextChange: (
-    interactionId: string,
-    popupText: PopupText
-  ) => void;
-
+  onOrganismChange: (originalId: string, organism: OrganismData) => void;
+  onRelationChange: (index: number, relation: OrganismsRelations) => void;
+  onPopupTextChange: (interactionId: string, popupText: PopupText) => void;
   onDeleteOrganism: (id: string) => void;
   onDeleteRelation: (index: number) => void;
-
   onAddRelation: (
     relation: OrganismsRelations,
-    popupText: PopupText | null
+    popupText: PopupText | null,
   ) => void;
 }
 
 function OrganismEditor({
+  profileId,
+  readOnly = false,
   organisms,
   relations,
   popupTexts,
@@ -64,9 +45,10 @@ function OrganismEditor({
   onDeleteRelation,
   onAddRelation,
 }: OrganismEditorProps) {
+  const [imageVersion, setImageVersion] = useState(0);
 
   const selectedIndex = organisms.findIndex(
-  (organism) => organism.id === selectedOrganismId,
+    (organism) => organism.id === selectedOrganismId,
   );
   const selectedOrganism =
     selectedIndex >= 0 ? organisms[selectedIndex] : undefined;
@@ -76,45 +58,51 @@ function OrganismEditor({
   }
 
   const organismSchema = organismRegistry.find(
-    (item) => item.id === "organism"
+    (item) => item.id === "organism",
   )!.schema;
-
   const relationSchema = organismRegistry.find(
-    (item) => item.id === "relation"
+    (item) => item.id === "relation",
   )!.schema;
-
   const popupTextSchema = organismRegistry.find(
-    (item) => item.id === "popupText"
+    (item) => item.id === "popupText",
   )!.schema;
 
   const outgoingRelations = relations
-    .map((relation, index) => ({
-      relation,
-      index,
-    }))
-    .filter(
-      ({ relation }) =>
-        relation.source === selectedOrganismId
-    );
+    .map((relation, index) => ({ relation, index }))
+    .filter(({ relation }) => relation.source === selectedOrganismId);
 
   return (
     <Box sx={{ mt: 3 }}>
-
       {/* Organism Form */}
       <Typography variant="h6" sx={{ mb: 2 }}>
         Organism properties
       </Typography>
 
+      <Box sx={{ mb: 2 }}>
+        <OrganismImageUpload
+          profileId={profileId}
+          imageUrl={selectedOrganism.texture ?? ""} 
+          readOnly={readOnly}
+          onChange={(url) => {
+            onOrganismChange(selectedOrganism.id, {
+              ...selectedOrganism,
+              texture: url, 
+            });
+            setImageVersion((v) => v + 1);
+          }}
+        />
+      </Box>
+
       <DynamicForm
-        key={`organism-${selectedIndex}-${formVersion}`}
+        key={`organism-${selectedIndex}-${formVersion}-${imageVersion}`}
         schema={organismSchema}
         defaults={selectedOrganism}
         organisms={organisms}
         onChange={(values) => {
-          onOrganismChange(
-            selectedOrganism.id,
-            values as OrganismData,
-          );
+          onOrganismChange(selectedOrganism.id, {
+            ...selectedOrganism,
+            ...(values as OrganismData),
+          });
         }}
       />
 
@@ -139,7 +127,6 @@ function OrganismEditor({
         </Typography>
       )}
 
-      
       <AddRelationForm
         key={`add-relation-${selectedOrganismId}-${formVersion}`}
         sourceId={selectedOrganismId}
@@ -151,28 +138,25 @@ function OrganismEditor({
       />
 
       {outgoingRelations.map(({ relation, index }) => {
-
         const interactionId = getInteractionId(
           relation.source,
-          relation.target
+          relation.target,
         );
-
         const popupText = popupTexts[interactionId];
 
         return (
           <Box
-          key={`${interactionId}-${index}`}
-          sx={{
-            border: "1px solid",
-            borderColor: "#9bbee9",
-            borderRadius: 2,
-            p: 3,
-            mb: 4,
-            backgroundColor: "#f8fafc",
-            boxShadow: "0 2px 5px rgba(0,0,0,0.04)",
-          }}
-        >
-
+            key={`${interactionId}-${index}`}
+            sx={{
+              border: "1px solid",
+              borderColor: "#9bbee9",
+              borderRadius: 2,
+              p: 3,
+              mb: 4,
+              backgroundColor: "#f8fafc",
+              boxShadow: "0 2px 5px rgba(0,0,0,0.04)",
+            }}
+          >
             {/* Relation */}
             <Typography variant="subtitle1" sx={{ mb: 2 }}>
               Relation: {relation.source} → {relation.target}
@@ -184,10 +168,7 @@ function OrganismEditor({
               defaults={relation}
               organisms={organisms}
               onChange={(values) => {
-                onRelationChange(
-                  index,
-                  values as OrganismsRelations
-                );
+                onRelationChange(index, values as OrganismsRelations);
               }}
             />
 
@@ -201,15 +182,10 @@ function OrganismEditor({
             <DynamicForm
               key={`popup-${interactionId}-${formVersion}`}
               schema={popupTextSchema}
-              defaults={
-                popupText ?? ({} as PopupText)
-              }
+              defaults={popupText ?? ({} as PopupText)}
               organisms={organisms}
               onChange={(values) => {
-                onPopupTextChange(
-                  interactionId,
-                  values as PopupText
-                );
+                onPopupTextChange(interactionId, values as PopupText);
               }}
             />
             <Button
@@ -223,7 +199,6 @@ function OrganismEditor({
           </Box>
         );
       })}
-
     </Box>
   );
 }
