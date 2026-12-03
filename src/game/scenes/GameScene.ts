@@ -1,20 +1,21 @@
-import Phaser from "phaser";
-import GlowManager from "../managers/GlowManager";
-import Organism from "../entities/organism";
-import MenuButton from "../entities/menubutton";
-import HintButton from "../entities/hintbutton";
-import CameraManager from "../managers/CameraManager";
 import ArrowManager from "../managers/ArrowManager";
-import OrganismManager from "../managers/OrganismManager";
-import InteractionManager from "../managers/InteractionManager";
+import CameraManager from "../managers/CameraManager";
 import ConnectionManager from "../managers/ConnectionManager";
+import CursorManager from "../managers/CursorManager";
+import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
+import { glowConfig } from "../config/glowConfig";
+import GlowManager from "../managers/GlowManager";
+import HintButton from "../entities/hintbutton";
+import { imageConfig } from "../config/imageConfig";
+import InteractionManager from "../managers/InteractionManager";
+import MenuButton from "../entities/menubutton";
+import Organism from "../entities/organism";
+import OrganismManager from "../managers/OrganismManager";
+import { organisms } from "../data/organisms";
+import Phaser from "phaser";
+import RandomEventManager from "../managers/RandomEventManager";
 import { ScoreManager } from "../managers/ScoreManager";
 import type { Connection } from "../types/Connection";
-import CursorManager from "../managers/CursorManager";
-import { glowConfig } from "../config/glowConfig";
-import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
-import RandomEventManager from "../managers/RandomEventManager";
-import { organisms } from "../data/organisms";
 
 export default class GameScene extends Phaser.Scene {
   private cameraManager!: CameraManager;
@@ -43,10 +44,32 @@ export default class GameScene extends Phaser.Scene {
       this.load.image(image.key, image.file);
     }
 
+    const onLoadError = (file: Phaser.Loader.File) => {
+      if (
+        !file.key.startsWith("/api/images/") ||
+        this.textures.exists(file.key)
+      ) {
+        return;
+      }
+      console.warn(`Failed to load organism image: ${file.key}`);
+      this.textures.addFlatColor(
+        file.key,
+        imageConfig.fallbackSize,
+        imageConfig.fallbackSize,
+        imageConfig.fallbackColor,
+        1,
+      );
+    };
+
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      this.load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onLoadError);
+    });
+
     this.load.setPath();
     const seen = new Set<string>();
     for (const organism of organisms) {
-      const url = organism.texture; 
+      const url = organism.texture;
       if (
         url?.startsWith("/api/images/") &&
         !seen.has(url) &&

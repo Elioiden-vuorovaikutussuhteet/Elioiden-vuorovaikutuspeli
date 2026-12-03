@@ -11,3 +11,4 @@ export * from "./sceneConfig";
 export * from "./scoreConfig";
 export * from "./pulseSpeedConfig";
 export * from "./spawnOrderConfig";
+export * from "./imageConfig"

@@ -201,6 +201,9 @@ describe("GameScene", () => {
     scene.load = mockPartial<typeof scene.load>({
       setPath: vi.fn(),
       image: vi.fn(),
+      on: vi.fn(),
+      once: vi.fn(),
+      off: vi.fn(),
     });
 
     scene.preload();

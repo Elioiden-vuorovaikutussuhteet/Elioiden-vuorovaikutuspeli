@@ -5,55 +5,53 @@ import {
   permanentArrowUIConfig,
 } from "./arrowConfig";
 import {
-  ButtonLayoutUIConfigSchema,
   ArrowButtonUIConfigSchema,
+  ButtonLayoutUIConfigSchema,
+  CloseButtonUIConfigSchema,
   CursorButtonUIConfigSchema,
+  HintButtonUIConfigSchema,
   InfoButtonUIConfigSchema,
   MenuButtonUIConfigSchema,
-  CloseButtonUIConfigSchema,
-  HintButtonUIConfigSchema,
-  buttonUIConfig,
   arrowButtonUIConfig,
+  buttonUIConfig,
+  closeButtonUIConfig,
   cursorButtonUIConfig,
+  hintButtonUIConfig,
   infoButtonUIConfig,
   menuButtonUIConfig,
-  closeButtonUIConfig,
-  hintButtonUIConfig,
 } from "./buttonConfig";
 import { CameraConfigSchema, cameraConfig } from "./cameraConfig";
-import { ForceLayoutConfigSchema, DEFAULT_FORCE_CONFIG } from "./forceConfig";
+import { DEFAULT_FORCE_CONFIG, ForceLayoutConfigSchema } from "./forceConfig";
 import { GlowConfigSchema, glowConfig } from "./glowConfig";
+import { ImageConfigSchema, imageConfig } from "./imageConfig";
 import {
   InteractionConfigSchema,
   interactionConfig,
 } from "./interactionConfig";
+import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
 import { OrganismUIConfigSchema, organismUIConfig } from "./organismConfig";
-import {
-  GameSceneConfigSchema,
-  MenuSceneConfigSchema,
-  TutorialSceneConfigSchema,
-  GameOverSceneConfigSchema,
-  EndSceneConfigSchema,
-  PopupSceneConfigSchema,
-  OrganismInfoSceneConfigSchema,
-  gameSceneConfig,
-  menuSceneConfig,
-  tutorialSceneConfig,
-  gameOverSceneConfig,
-  endSceneConfig,
-  popupSceneConfig,
-  organismInfoSceneConfig,
-} from "./sceneConfig";
-import { ScoreConfigSchema, scoreConfig } from "./scoreConfig";
 import {
   PulseSpeedMultipliersSchema,
   pulseSpeedMultipliers,
 } from "./pulseSpeedConfig";
 import {
-  SpawnOrderSchema,
-  spawnOrder
-} from "./spawnOrderConfig"
-import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
+  EndSceneConfigSchema,
+  GameOverSceneConfigSchema,
+  GameSceneConfigSchema,
+  MenuSceneConfigSchema,
+  OrganismInfoSceneConfigSchema,
+  PopupSceneConfigSchema,
+  TutorialSceneConfigSchema,
+  endSceneConfig,
+  gameOverSceneConfig,
+  gameSceneConfig,
+  menuSceneConfig,
+  organismInfoSceneConfig,
+  popupSceneConfig,
+  tutorialSceneConfig,
+} from "./sceneConfig";
+import { ScoreConfigSchema, scoreConfig } from "./scoreConfig";
+import { SpawnOrderSchema, spawnOrder } from "./spawnOrderConfig";
 
 export const configRegistry = [
   {
@@ -93,26 +91,14 @@ export const configRegistry = [
     ],
   },
   {
-    id: "pulseSpeed",
-    label: "Pulse Speed",
+    id: "image",
+    label: "Image",
     sections: [
       {
-        id: "pulseSpeed",
-        label: "Pulse Speed Multipliers",
-        schema: PulseSpeedMultipliersSchema,
-        defaults: pulseSpeedMultipliers,
-      },
-    ],
-  },
-  {
-    id: "spawnOrder",
-    label: "Spawn Order",
-    sections: [
-      {
-        id: "spawnOrder",
-        label: "Organism Spawn Order",
-        schema: SpawnOrderSchema,
-        defaults: spawnOrder,
+        id: "image",
+        label: "Image Settings",
+        schema: ImageConfigSchema,
+        defaults: imageConfig,
       },
     ],
   },
@@ -141,26 +127,26 @@ export const configRegistry = [
     ],
   },
   {
+    id: "pulseSpeed",
+    label: "Pulse Speed",
+    sections: [
+      {
+        id: "pulseSpeed",
+        label: "Pulse Speed Multipliers",
+        schema: PulseSpeedMultipliersSchema,
+        defaults: pulseSpeedMultipliers,
+      },
+    ],
+  },
+  {
     id: "scene",
     label: "Scene",
     sections: [
       {
-        id: "game",
-        label: "Game Scene",
-        schema: GameSceneConfigSchema,
-        defaults: gameSceneConfig,
-      },
-      {
-        id: "menu",
-        label: "Menu Scene",
-        schema: MenuSceneConfigSchema,
-        defaults: menuSceneConfig,
-      },
-      {
-        id: "tutorial",
-        label: "Tutorial Scene",
-        schema: TutorialSceneConfigSchema,
-        defaults: tutorialSceneConfig,
+        id: "end",
+        label: "End Scene",
+        schema: EndSceneConfigSchema,
+        defaults: endSceneConfig,
       },
       {
         id: "gameOver",
@@ -169,16 +155,22 @@ export const configRegistry = [
         defaults: gameOverSceneConfig,
       },
       {
-        id: "end",
-        label: "End Scene",
-        schema: EndSceneConfigSchema,
-        defaults: endSceneConfig,
+        id: "game",
+        label: "Game Scene",
+        schema: GameSceneConfigSchema,
+        defaults: gameSceneConfig,
       },
       {
-        id: "popup",
-        label: "Popup Scene",
-        schema: PopupSceneConfigSchema,
-        defaults: popupSceneConfig,
+        id: "lightning",
+        label: "Lightning Scene",
+        schema: LightningConfigSchema,
+        defaults: lightningConfig,
+      },
+      {
+        id: "menu",
+        label: "Menu Scene",
+        schema: MenuSceneConfigSchema,
+        defaults: menuSceneConfig,
       },
       {
         id: "organismInfo",
@@ -187,10 +179,16 @@ export const configRegistry = [
         defaults: organismInfoSceneConfig,
       },
       {
-        id: "lightning",
-        label: "Lightning Scene",
-        schema: LightningConfigSchema,
-        defaults: lightningConfig,
+        id: "popup",
+        label: "Popup Scene",
+        schema: PopupSceneConfigSchema,
+        defaults: popupSceneConfig,
+      },
+      {
+        id: "tutorial",
+        label: "Tutorial Scene",
+        schema: TutorialSceneConfigSchema,
+        defaults: tutorialSceneConfig,
       },
     ],
   },
@@ -207,20 +205,32 @@ export const configRegistry = [
     ],
   },
   {
+    id: "spawnOrder",
+    label: "Spawn Order",
+    sections: [
+      {
+        id: "spawnOrder",
+        label: "Organism Spawn Order",
+        schema: SpawnOrderSchema,
+        defaults: spawnOrder,
+      },
+    ],
+  },
+  {
     id: "ui",
     label: "UI",
     sections: [
+      {
+        id: "arrowButton",
+        label: "Arrow Button",
+        schema: ArrowButtonUIConfigSchema,
+        defaults: arrowButtonUIConfig,
+      },
       {
         id: "arrows",
         label: "Arrows",
         schema: ArrowUIConfigSchema,
         defaults: arrowUIConfig,
-      },
-      {
-        id: "permanentArrow",
-        label: "Permanent Arrow",
-        schema: PermanentArrowUIConfigSchema,
-        defaults: permanentArrowUIConfig,
       },
       {
         id: "buttonLayout",
@@ -229,16 +239,22 @@ export const configRegistry = [
         defaults: buttonUIConfig,
       },
       {
-        id: "arrowButton",
-        label: "Arrow Button",
-        schema: ArrowButtonUIConfigSchema,
-        defaults: arrowButtonUIConfig,
+        id: "closeButton",
+        label: "Close Button",
+        schema: CloseButtonUIConfigSchema,
+        defaults: closeButtonUIConfig,
       },
       {
         id: "cursorButton",
         label: "Cursor Button",
         schema: CursorButtonUIConfigSchema,
         defaults: cursorButtonUIConfig,
+      },
+      {
+        id: "hintButton",
+        label: "Hint Button",
+        schema: HintButtonUIConfigSchema,
+        defaults: hintButtonUIConfig,
       },
       {
         id: "infoButton",
@@ -253,16 +269,10 @@ export const configRegistry = [
         defaults: menuButtonUIConfig,
       },
       {
-        id: "closeButton",
-        label: "Close Button",
-        schema: CloseButtonUIConfigSchema,
-        defaults: closeButtonUIConfig,
-      },
-      {
-        id: "hintButton",
-        label: "Hint Button",
-        schema: HintButtonUIConfigSchema,
-        defaults: hintButtonUIConfig,
+        id: "permanentArrow",
+        label: "Permanent Arrow",
+        schema: PermanentArrowUIConfigSchema,
+        defaults: permanentArrowUIConfig,
       },
     ],
   },

@@ -1,10 +1,17 @@
 import { Router } from "express";
 import crypto from "crypto";
 import multer from "multer";
+import { imageSize } from "image-size";
 import { pool } from "./db";
 import { requireAdmin } from "./auth";
 
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const FORMAT_TO_MIME: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  webp: "image/webp",
+};
+const MAX_DIMENSION = 512;
 const IMAGE_URL_RE = /\/api\/images\/([0-9a-f-]{36})/gi;
 
 const upload = multer({
@@ -63,11 +70,39 @@ router.post(
       return;
     }
 
+    let dims: ReturnType<typeof imageSize>;
+    try {
+      dims = imageSize(req.file.buffer);
+    } catch {
+      res.status(400).json({ error: "Invalid or corrupted image file" });
+      return;
+    }
+
+    const mimeType = dims.type ? FORMAT_TO_MIME[dims.type] : undefined;
+    if (!mimeType) {
+      res
+        .status(400)
+        .json({ error: "Only PNG, JPEG, and WebP images are allowed" });
+      return;
+    }
+
+    if (
+      !dims.width ||
+      !dims.height ||
+      dims.width > MAX_DIMENSION ||
+      dims.height > MAX_DIMENSION
+    ) {
+      res.status(400).json({
+        error: `Image dimensions must be at most ${MAX_DIMENSION}x${MAX_DIMENSION} px`,
+      });
+      return;
+    }
+
     const id = crypto.randomUUID();
     try {
       await pool.query(
         "INSERT INTO profile_images (id, profile_id, mime_type, data) VALUES ($1, $2, $3, $4)",
-        [id, req.params.profileId, req.file.mimetype, req.file.buffer],
+        [id, req.params.profileId, mimeType, req.file.buffer],
       );
       res.status(201).json({ id, url: `/api/images/${id}` });
     } catch (err: unknown) {
