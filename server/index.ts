@@ -25,6 +25,7 @@ import helmet from "helmet";
 import authRouter, { requireAdmin } from "./auth";
 import configRouter from "./configRoutes";
 import { profileRoutes } from "./profileRoutes";
+import imageRouter from "./imageRoutes";
 import { initDb } from "./db";
 
 const app = express();
@@ -57,7 +58,7 @@ app.use(
 app.use("/api/auth", authRouter);
 app.use("/api/configs", configRouter);
 app.use("/api/profiles", profileRoutes);
-
+app.use("/api/images", imageRouter);
 app.get("/api/hello", requireAdmin, (_req, res) => {
   res.json({
     message: "Logged in as admin",

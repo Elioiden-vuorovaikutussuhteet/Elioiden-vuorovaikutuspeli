@@ -6,14 +6,17 @@ import {
   deleteConfigSection,
 } from "../../game/config/configApi";
 import DynamicForm from "../DynamicForm";
-import { type OrganismData } from "../../game/data/organisms";
+import {
+  organisms as defaultOrganisms,
+  type OrganismData,
+} from "../../game/data/organisms";
 
 interface ConfigTabProps {
   profileId: string;
   isActive: boolean;
   readOnly?: boolean;
   initialData: Record<string, unknown>;
-  organisms: OrganismData[];
+  organisms?: OrganismData[];
   onDirtyChange?: (dirty: boolean) => void;
 }
 
@@ -126,6 +129,12 @@ export default function ConfigTab({
     }
   }
 
+  const resolvedOrganisms =
+    organisms ??
+    (initialData.ecosystem as { organisms?: OrganismData[] } | undefined)
+      ?.organisms ??
+    defaultOrganisms;
+    
   const activeCategory = configRegistry.find((c) => c.id === activeTab);
 
   return (
@@ -160,7 +169,7 @@ export default function ConfigTab({
                     key={`${profileId}-${activeCategory.id}-${section.id}-${resetCounts[section.id] ?? 0}`}
                     schema={section.schema}
                     defaults={values[section.id] ?? section.defaults}
-                    organisms={organisms}
+                    organisms={resolvedOrganisms}
                     onChange={(next) => {
                       if (readOnly) return;
                       setValues((prev) => ({ ...prev, [section.id]: next }));
