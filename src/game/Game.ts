@@ -13,14 +13,24 @@ import OrganismInfoScene from "./scenes/OrganismInfoScene";
 export function createGame(parent: HTMLElement) {
   return new Phaser.Game({
     type: Phaser.AUTO,
-    width: window.innerWidth,
-    height: window.innerHeight,
     parent,
     backgroundColor: "#f9f980",
-    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, EndScene, OptionsScene, SettingsScene, LightningScene, OrganismInfoScene],
+    scene: [
+      GameScene,
+      MenuScene,
+      TutorialScene,
+      PopupScene,
+      GameOverScene,
+      EndScene,
+      OptionsScene,
+      SettingsScene,
+      LightningScene,
+      OrganismInfoScene,
+    ],
     scale: {
       mode: Phaser.Scale.RESIZE,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      width: "100%",
+      height: "100%",
     },
     physics: {
       default: "arcade",
