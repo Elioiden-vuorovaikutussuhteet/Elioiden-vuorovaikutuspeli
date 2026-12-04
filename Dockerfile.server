@@ -4,7 +4,7 @@ ENV NODE_ENV=production \
     HOME=/tmp
 
 COPY package*.json ./
-RUN npm ci
+RUN npm ci --include=dev && npm cache clean --force
 
 COPY server ./server
 
