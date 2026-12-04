@@ -1,12 +1,15 @@
-FROM node:alpine
-
+FROM node:26-slim
 WORKDIR /app
+ENV NODE_ENV=production \
+    HOME=/tmp
 
 COPY package*.json ./
-RUN npm install
+RUN npm ci --include=dev && npm cache clean --force
 
-COPY . .
+COPY tsconfig*.json ./
+COPY server ./server
+COPY src ./src
 
 EXPOSE 3000
-
+USER 1001
 CMD ["npm", "run", "server"]
