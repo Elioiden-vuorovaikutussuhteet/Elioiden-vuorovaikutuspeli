@@ -18,6 +18,10 @@ import {
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 
+const MIN_WORLD_WIDTH = 1280;
+const MIN_WORLD_HEIGHT = 720;
+const STEP_MS = 1000 / 60;
+
 interface ForceNode extends SimulationNodeDatum {
   id: string;
   organism: Organism;
@@ -36,6 +40,7 @@ export default class ForceLayoutManager {
   private linkForce = forceLink<ForceNode, ForceLink>([]).id((d) => d.id);
   private nodes: ForceNode[] = [];
   private links: ForceLink[] = [];
+  private accumulator = 0;
 
   constructor(
     worldWidth: number,
@@ -45,8 +50,8 @@ export default class ForceLayoutManager {
     this.simulation = forceSimulation<ForceNode, ForceLink>([]).stop();
     this.config = {
       ...DEFAULT_FORCE_CONFIG,
-      worldWidth,
-      worldHeight,
+      worldWidth: Math.max(worldWidth, MIN_WORLD_WIDTH),
+      worldHeight: Math.max(worldHeight, MIN_WORLD_HEIGHT),
       centerX: worldWidth / 2,
       centerY: worldHeight / 2,
       ...initialConfig,
@@ -82,6 +87,7 @@ export default class ForceLayoutManager {
 
     this.nodes = this.syncNodes(organisms);
     this.links = this.buildLinks(interactions);
+    this.accumulator = 0;
 
     this.simulation.nodes(this.nodes);
     this.linkForce
@@ -89,7 +95,7 @@ export default class ForceLayoutManager {
       .distance(cfg.linkDistance)
       .strength(cfg.linkStrength);
 
-    const isWide = cfg.centerX > cfg.centerY;
+    const isWide = cfg.worldWidth >= cfg.worldHeight;
     this.simulation
       .force(
         "x",
@@ -126,17 +132,39 @@ export default class ForceLayoutManager {
       .alpha(cfg.reheatAlpha);
   }
 
-  public step(): boolean {
+  public step(deltaMs = STEP_MS): boolean {
     if (this.simulation.alpha() <= this.simulation.alphaMin()) {
+      this.accumulator = 0;
       return false;
     }
 
-    this.simulation.tick();
+    this.accumulator += Math.max(0, Math.min(deltaMs, 100));
+    let stepped = false;
 
-    const { padding, worldWidth, worldHeight } = this.config;
+    while (
+      this.accumulator >= STEP_MS &&
+      this.simulation.alpha() > this.simulation.alphaMin()
+    ) {
+      this.simulation.tick();
+      this.accumulator -= STEP_MS;
+      stepped = true;
+    }
+
+    if (!stepped) return false;
+
+    const { padding, worldWidth, worldHeight, centerX, centerY } = this.config;
+    const halfW = Math.max(0, worldWidth / 2 - padding);
+    const halfH = Math.max(0, worldHeight / 2 - padding);
+
     for (const node of this.nodes) {
-      const clampedX = Math.min(Math.max(node.x, padding), worldWidth - padding);
-      const clampedY = Math.min(Math.max(node.y, padding), worldHeight - padding);
+      const clampedX = Math.min(
+        Math.max(node.x, centerX - halfW),
+        centerX + halfW,
+      );
+      const clampedY = Math.min(
+        Math.max(node.y, centerY - halfH),
+        centerY + halfH,
+      );
 
       node.x = clampedX;
       node.y = clampedY;

@@ -404,8 +404,8 @@ export default class ArrowManager {
     this.renderer.drawPreview(this.selectedOrganism, this.arrowColorValue);
   }
 
-  public update(): void {
-    const layoutChanged = this.forceLayout.step();
+  public update(delta?: number): void {
+    const layoutChanged = this.forceLayout.step(delta);
 
     if (layoutChanged || this.areArrowsDirty()) {
       this.redrawPermanentArrows();
