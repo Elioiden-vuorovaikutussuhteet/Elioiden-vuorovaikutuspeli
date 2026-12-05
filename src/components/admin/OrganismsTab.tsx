@@ -30,6 +30,8 @@ import {
   type PopupText,
   getInteractionId,
 } from "../../game/data/popupTexts";
+import AddOrganismForm from "../AddOrganismForm";
+import { organismRegistry } from "../../game/data/organismRegistry";
 
 interface OrganismConfig {
   organisms: OrganismData[];
@@ -118,6 +120,10 @@ export default function OrganismsTab({
     ? selectedId
     : (organisms[0]?.id ?? "");
 
+  const organismSchema = organismRegistry.find(
+      (item) => item.id === "organism",
+    )!.schema;
+
   function update(updater: (prev: OrganismConfig) => OrganismConfig) {
     if (readOnly) return;
     setConfig(updater);
@@ -157,6 +163,14 @@ export default function OrganismsTab({
     });
 
     if (!readOnly && originalId !== updated.id) setSelectedId(updated.id);
+  }
+
+  function handleAddOrganism(organism: OrganismData) {
+    update((prev) => ({
+      ...prev,
+      organisms: [...prev.organisms, organism],
+    }));
+    setSelectedId(organism.id);
   }
 
   function handleRelationChange(index: number, updated: OrganismsRelations) {
@@ -345,6 +359,17 @@ export default function OrganismsTab({
           ))}
         </select>
       </Box>
+
+      {!readOnly && (
+        <Box sx={{ mt: 2 }}>
+          <AddOrganismForm
+            profileId={profileId}
+            organisms={organisms}
+            organismSchema={organismSchema}
+            onAdd={handleAddOrganism}
+          />
+        </Box>
+      )}
 
       <Box
         ref={(el: HTMLDivElement | null) => {
