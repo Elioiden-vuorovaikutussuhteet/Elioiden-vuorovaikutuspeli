@@ -363,6 +363,7 @@ export default function OrganismsTab({
       {!readOnly && (
         <Box sx={{ mt: 2 }}>
           <AddOrganismForm
+            profileId={profileId}
             organisms={organisms}
             organismSchema={organismSchema}
             onAdd={handleAddOrganism}

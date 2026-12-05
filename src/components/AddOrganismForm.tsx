@@ -3,32 +3,39 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 import DynamicForm from "./DynamicForm";
 import { buildDefaults, type Schema } from "./BuildDefaults";
 import { type OrganismData } from "../game/data/organisms";
+import { OrganismImageUpload } from "./admin/OrganismImageUpload";
 
 interface AddOrganismFormProps {
+  profileId: string;
   organisms: OrganismData[];
   organismSchema: Schema;
   onAdd: (organism: OrganismData) => void;
 }
 
 export default function AddOrganismForm({
+  profileId,
   organisms,
   organismSchema,
   onAdd,
 }: AddOrganismFormProps) {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Record<string, unknown>>(() =>
-    buildDefaults(organismSchema),
-  );
+
+  function emptyOrganism() {
+    return { ...buildDefaults(organismSchema), default_scale: 1 };
+  }
+
+  const [draft, setDraft] = useState<Record<string, unknown>>(emptyOrganism);
+
+  function reset() {
+    setDraft(emptyOrganism());
+    setOpen(false);
+  }
+
 
   const id = String(draft.id ?? "").trim();
   const name = String(draft.name ?? "").trim();
   const alreadyExists = organisms.some((o) => o.id === id);
   const canAdd = id !== "" && name !== "" && !alreadyExists;
-
-  function reset() {
-    setDraft(buildDefaults(organismSchema));
-    setOpen(false);
-  }
 
   function handleAdd() {
     if (!canAdd) return;
@@ -58,6 +65,14 @@ export default function AddOrganismForm({
       <Typography variant="subtitle1" sx={{ mb: 1 }}>
         New organism
       </Typography>
+      
+      <Box sx={{ mb: 2 }}>
+        <OrganismImageUpload
+          profileId={profileId}
+          imageUrl={String(draft.texture ?? "")}
+          onChange={(url) => setDraft((d) => ({ ...d, texture: url }))}
+        />
+      </Box>
 
       <DynamicForm
         schema={organismSchema}
