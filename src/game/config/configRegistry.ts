@@ -54,6 +54,10 @@ import {
   spawnOrder
 } from "./spawnOrderConfig"
 import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
+import {
+  RandomEventsConfigSchema,
+  randomEventsConfig,
+} from "./randomEventsConfig";
 
 export const configRegistry = [
   {
@@ -113,6 +117,18 @@ export const configRegistry = [
         label: "Organism Spawn Order",
         schema: SpawnOrderSchema,
         defaults: spawnOrder,
+      },
+    ],
+  },
+  {
+    id: "randomEvents",
+    label: "Random Events",
+    sections: [
+      {
+        id: "randomEvents",
+        label: "Random Events",
+        schema: RandomEventsConfigSchema,
+        defaults: randomEventsConfig,
       },
     ],
   },
