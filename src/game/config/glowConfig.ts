@@ -22,9 +22,9 @@ export const GlowConfigSchema = z.object({
   whiteGlow: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
 
   glowQuality: z.number(),
-  glowScale: z.number().positive().default(1.6),
-  glowDistance: z.number().int().min(1).default(6),
-  mobileGlowQuality: z.number().int().min(1).default(1),
+  glowScale: z.number().positive(),
+  glowDistance: z.number().int().min(1),
+  mobileGlowQuality: z.number().int().min(1),
   outerOuterStrength: z.number(),
   innerOuterStrength: z.number(),
   outerDuration: z.number(),

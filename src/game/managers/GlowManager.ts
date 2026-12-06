@@ -25,9 +25,6 @@ interface GlowState {
   pulse?: PulseGlow;
 }
 
-const GLOW_DISTANCE = 6;
-const GLOW_SCALE = 1.6;
-
 export default class GlowManager {
   private scene: Phaser.Scene;
   private states = new Map<Organism, GlowState>();
