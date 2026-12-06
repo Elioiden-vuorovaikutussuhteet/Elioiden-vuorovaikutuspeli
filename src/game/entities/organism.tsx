@@ -268,10 +268,9 @@ export default class Organism extends Phaser.GameObjects.Sprite {
     if (this.organismData.growth_types.includes("multiply")) {
       this.updateDuplicates();
     }
-      if (this.organismData.growth_types.includes("grow")) {
+    if (this.organismData.growth_types.includes("grow")) {
       this.changeScale();
     }
-    this.changeScale();
   }
 
   public override setPosition(
