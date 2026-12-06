@@ -135,10 +135,11 @@ describe("GlowManager", () => {
     expect(organism.filters!.external.addGlow).not.toHaveBeenCalled();
   });
 
-  it("caps glow quality at 1 on mobile devices", () => {
+  it("caps glow quality at mobileGlowQuality on mobile devices", () => {
     const mobileManager = new GlowManager(createMockScene(false), {
       ...glowConfig,
-      glowQuality: 2,
+      glowQuality: 4,
+      mobileGlowQuality: 2,
     });
     const organism = createMockOrganism();
 
@@ -151,7 +152,7 @@ describe("GlowManager", () => {
       0,
       glowConfig.glowScale,
       false,
-      1,
+      2,
       glowConfig.glowDistance,
     );
   });

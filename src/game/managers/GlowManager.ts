@@ -184,7 +184,7 @@ export default class GlowManager {
   private getQuality(): number {
     const isMobile = this.scene.sys?.game?.device?.os?.desktop === false;
     return isMobile
-      ? Math.min(this.config.glowQuality, 1)
+      ? Math.min(this.config.glowQuality, this.config.mobileGlowQuality)
       : this.config.glowQuality;
   }
 
