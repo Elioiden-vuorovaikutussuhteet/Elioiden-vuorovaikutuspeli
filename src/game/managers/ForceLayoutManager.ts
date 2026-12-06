@@ -18,6 +18,8 @@ import {
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 
+const STEP_MS = 1000 / 60;
+
 interface ForceNode extends SimulationNodeDatum {
   id: string;
   organism: Organism;
@@ -36,6 +38,7 @@ export default class ForceLayoutManager {
   private linkForce = forceLink<ForceNode, ForceLink>([]).id((d) => d.id);
   private nodes: ForceNode[] = [];
   private links: ForceLink[] = [];
+  private accumulator = 0;
 
   constructor(
     worldWidth: number,
@@ -82,6 +85,7 @@ export default class ForceLayoutManager {
 
     this.nodes = this.syncNodes(organisms);
     this.links = this.buildLinks(interactions);
+    this.accumulator = 0;
 
     this.simulation.nodes(this.nodes);
     this.linkForce
@@ -126,12 +130,25 @@ export default class ForceLayoutManager {
       .alpha(cfg.reheatAlpha);
   }
 
-  public step(): boolean {
+  public step(deltaMs = STEP_MS): boolean {
     if (this.simulation.alpha() <= this.simulation.alphaMin()) {
+      this.accumulator = 0;
       return false;
     }
 
-    this.simulation.tick();
+    this.accumulator += Math.max(0, Math.min(deltaMs, 100));
+    let stepped = false;
+
+    while (
+      this.accumulator >= STEP_MS &&
+      this.simulation.alpha() > this.simulation.alphaMin()
+    ) {
+      this.simulation.tick();
+      this.accumulator -= STEP_MS;
+      stepped = true;
+    }
+
+    if (!stepped) return false;
 
     const { padding, worldWidth, worldHeight } = this.config;
     for (const node of this.nodes) {

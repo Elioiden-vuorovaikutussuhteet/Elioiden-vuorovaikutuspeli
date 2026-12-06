@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { DEFAULT_FORCE_CONFIG } from "./config/forceConfig";
 import GameScene from "./scenes/GameScene";
 import MenuScene from "./scenes/MenuScene";
 import TutorialScene from "./scenes/TutorialScene";
@@ -13,14 +14,25 @@ import OrganismInfoScene from "./scenes/OrganismInfoScene";
 export function createGame(parent: HTMLElement) {
   return new Phaser.Game({
     type: Phaser.AUTO,
-    width: window.innerWidth,
-    height: window.innerHeight,
     parent,
     backgroundColor: "#f9f980",
-    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, EndScene, OptionsScene, SettingsScene, LightningScene, OrganismInfoScene],
+    scene: [
+      GameScene,
+      MenuScene,
+      TutorialScene,
+      PopupScene,
+      GameOverScene,
+      EndScene,
+      OptionsScene,
+      SettingsScene,
+      LightningScene,
+      OrganismInfoScene,
+    ],
     scale: {
-      mode: Phaser.Scale.RESIZE,
+      mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
+      width: DEFAULT_FORCE_CONFIG.worldWidth,
+      height: DEFAULT_FORCE_CONFIG.worldHeight,
     },
     physics: {
       default: "arcade",
