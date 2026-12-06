@@ -18,6 +18,8 @@ import {
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 
+const MIN_WORLD_WIDTH = 1280;
+const MIN_WORLD_HEIGHT = 720;
 const STEP_MS = 1000 / 60;
 
 interface ForceNode extends SimulationNodeDatum {
@@ -48,8 +50,8 @@ export default class ForceLayoutManager {
     this.simulation = forceSimulation<ForceNode, ForceLink>([]).stop();
     this.config = {
       ...DEFAULT_FORCE_CONFIG,
-      worldWidth,
-      worldHeight,
+      worldWidth: Math.max(worldWidth, MIN_WORLD_WIDTH),
+      worldHeight: Math.max(worldHeight, MIN_WORLD_HEIGHT),
       centerX: worldWidth / 2,
       centerY: worldHeight / 2,
       ...initialConfig,
@@ -93,7 +95,7 @@ export default class ForceLayoutManager {
       .distance(cfg.linkDistance)
       .strength(cfg.linkStrength);
 
-    const isWide = cfg.centerX > cfg.centerY;
+    const isWide = cfg.worldWidth >= cfg.worldHeight;
     this.simulation
       .force(
         "x",
@@ -150,10 +152,19 @@ export default class ForceLayoutManager {
 
     if (!stepped) return false;
 
-    const { padding, worldWidth, worldHeight } = this.config;
+    const { padding, worldWidth, worldHeight, centerX, centerY } = this.config;
+    const halfW = Math.max(0, worldWidth / 2 - padding);
+    const halfH = Math.max(0, worldHeight / 2 - padding);
+
     for (const node of this.nodes) {
-      const clampedX = Math.min(Math.max(node.x, padding), worldWidth - padding);
-      const clampedY = Math.min(Math.max(node.y, padding), worldHeight - padding);
+      const clampedX = Math.min(
+        Math.max(node.x, centerX - halfW),
+        centerX + halfW,
+      );
+      const clampedY = Math.min(
+        Math.max(node.y, centerY - halfH),
+        centerY + halfH,
+      );
 
       node.x = clampedX;
       node.y = clampedY;

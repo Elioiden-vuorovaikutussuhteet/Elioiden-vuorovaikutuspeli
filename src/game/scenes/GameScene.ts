@@ -283,8 +283,8 @@ export default class GameScene extends Phaser.Scene {
     this.scene.bringToTop("LightningScene");
   }
 
-  update() {
+  update(_time: number, delta: number) {
     this.cameraManager.update();
-    this.arrowManager.update();
+    this.arrowManager.update(delta);
   }
 }

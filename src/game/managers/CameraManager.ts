@@ -13,6 +13,7 @@ export default class CameraManager {
     this.cursors = this.scene.input.keyboard!.createCursorKeys();
 
     this.setupCameras(this.scene.cameras);
+    this.setupResize();
     this.setupCameraZoom(this.scene.cameras.main);
     this.setupCameraDrag(this.scene.cameras.main);
   }
@@ -22,13 +23,43 @@ export default class CameraManager {
     const screenW = cam.width;
     const screenH = cam.height;
 
-    cam.setBounds(-screenW, -screenH, screenW * 3, screenH * 3);
+    this.updateBounds(screenW, screenH);
     cam.scrollX = 0;
     cam.scrollY = 0;
 
     this.uiCamera = cameras.add(0, 0, screenW, screenH);
     this.uiCamera.setScroll(0, 0);
     this.uiCamera.setZoom(1);
+  }
+
+  private updateBounds(width: number, height: number) {
+    const boundW = Math.max(width, cameraConfig.MIN_WORLD_WIDTH);
+    const boundH = Math.max(height, cameraConfig.MIN_WORLD_HEIGHT);
+
+    this.scene.cameras.main.setBounds(
+      width / 2 - boundW * 1.5,
+      height / 2 - boundH * 1.5,
+      boundW * 3,
+      boundH * 3,
+    );
+  }
+
+  private setupResize() {
+    const onResize = (gameSize: Phaser.Structs.Size) => {
+      if (gameSize.width <= 0 || gameSize.height <= 0) return;
+      this.updateBounds(gameSize.width, gameSize.height);
+      this.uiCamera.setSize(gameSize.width, gameSize.height);
+    };
+
+    const cleanup = () => {
+      this.scene.scale.off("resize", onResize);
+      this.scene.events.off("shutdown", cleanup);
+      this.scene.events.off("destroy", cleanup);
+    };
+
+    this.scene.scale.on("resize", onResize);
+    this.scene.events.once("shutdown", cleanup);
+    this.scene.events.once("destroy", cleanup);
   }
 
   private zoomAt(
