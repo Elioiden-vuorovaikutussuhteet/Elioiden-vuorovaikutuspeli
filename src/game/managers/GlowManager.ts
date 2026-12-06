@@ -15,7 +15,7 @@ interface OverallGlow {
 
 interface PulseGlow {
   pair: GlowPair;
-  tween: Phaser.Tweens.Tween;
+  tween?: Phaser.Tweens.Tween;
 }
 
 interface GlowState {
@@ -24,6 +24,9 @@ interface GlowState {
   overall: OverallGlow;
   pulse?: PulseGlow;
 }
+
+const GLOW_DISTANCE = 6;
+const GLOW_SCALE = 1.6;
 
 export default class GlowManager {
   private scene: Phaser.Scene;
@@ -43,7 +46,6 @@ export default class GlowManager {
     if (amount === 0) return;
 
     let state = this.states.get(organism);
-
     if (!state) {
       state = {
         initialHP,
@@ -58,7 +60,7 @@ export default class GlowManager {
 
     state.currentHP += amount;
 
-    this.updateOverall(state);
+    this.updateOverall(organism, state);
     this.playPulse(organism, state, amount);
   }
 
@@ -66,16 +68,10 @@ export default class GlowManager {
     const state = this.states.get(organism);
     if (!state) return;
 
-    this.removePulse(organism);
+    state.pulse?.tween?.stop();
+    if (state.pulse) this.removePair(organism, state.pulse.pair);
 
     state.overall.tweens.forEach((t) => t.stop());
-
-    state.overall.outer.glow.outerStrength = 0;
-    state.overall.outer.duplicateGlow.outerStrength = 0;
-
-    state.overall.inner.glow.outerStrength = 0;
-    state.overall.inner.duplicateGlow.outerStrength = 0;
-
     this.removePair(organism, state.overall.outer);
     this.removePair(organism, state.overall.inner);
 
@@ -98,7 +94,7 @@ export default class GlowManager {
     return { outer, inner, tweens: [] };
   }
 
-  private updateOverall(state: GlowState): void {
+  private updateOverall(organism: Organism, state: GlowState): void {
     const { outer, inner } = state.overall;
     const delta = state.currentHP - state.initialHP;
     const hasChange = delta !== 0;
@@ -108,18 +104,29 @@ export default class GlowManager {
     outer.duplicateGlow.color = color;
 
     state.overall.tweens.forEach((t) => t.stop());
+    if (hasChange) {
+      this.setActive(organism, outer, true);
+      this.setActive(organism, inner, true);
+    }
+
     state.overall.tweens = [
       this.scene.tweens.add({
         targets: [outer.glow, outer.duplicateGlow],
         outerStrength: hasChange ? this.config.outerOuterStrength : 0,
         duration: this.config.easeInDuration,
         ease: "Sine.inOut",
+        onComplete: () => {
+          if (!hasChange) this.setActive(organism, outer, false);
+        },
       }),
       this.scene.tweens.add({
         targets: [inner.glow, inner.duplicateGlow],
         outerStrength: hasChange ? this.config.innerOuterStrength : 0,
         duration: this.config.easeInDuration,
         ease: "Sine.inOut",
+        onComplete: () => {
+          if (!hasChange) this.setActive(organism, inner, false);
+        },
       }),
     ];
   }
@@ -144,13 +151,14 @@ export default class GlowManager {
     const color =
       amount > 0 ? this.config.positiveGlow : this.config.negativeGlow;
 
-    state.pulse?.tween.stop();
+    state.pulse?.tween?.stop();
     const pair = state.pulse?.pair ?? this.addGlowPair(organism, color);
 
     pair.glow.color = color;
     pair.duplicateGlow.color = color;
     pair.glow.outerStrength = 0;
     pair.duplicateGlow.outerStrength = 0;
+    this.setActive(organism, pair, true);
 
     const tween = this.scene.tweens.add({
       targets: [pair.glow, pair.duplicateGlow],
@@ -158,19 +166,30 @@ export default class GlowManager {
       duration: this.config.pulseDuration / 2,
       yoyo: true,
       ease: "Sine.inOut",
-      onComplete: () => this.removePulse(organism),
+      onComplete: () => {
+        pair.glow.outerStrength = 0;
+        pair.duplicateGlow.outerStrength = 0;
+        this.setActive(organism, pair, false);
+      },
     });
 
     state.pulse = { pair, tween };
   }
 
-  private removePulse(organism: Organism): void {
-    const state = this.states.get(organism);
-    if (!state?.pulse) return;
+  private setActive(
+    organism: Organism,
+    pair: GlowPair,
+    active: boolean,
+  ): void {
+    pair.glow.active = active;
+    pair.duplicateGlow.active = active && organism.duplicateContainer.visible;
+  }
 
-    state.pulse.tween.stop();
-    this.removePair(organism, state.pulse.pair);
-    state.pulse = undefined;
+  private getQuality(): number {
+    const isMobile = this.scene.sys?.game?.device?.os?.desktop === false;
+    return isMobile
+      ? Math.min(this.config.glowQuality, 1)
+      : this.config.glowQuality;
   }
 
   private addGlowPair(organism: Organism, color: number): GlowPair {
@@ -179,17 +198,26 @@ export default class GlowManager {
       organism.duplicateContainer.enableFilters();
     }
 
-    const glow = organism.filters!.internal.addGlow(
-      color, 0, undefined, undefined, undefined, this.config.glowQuality,
-    );
-    glow.setPaddingOverride(null);
+    const quality = this.getQuality();
+    const create = (list: Phaser.GameObjects.Components.FilterList) => {
+      const g = list.addGlow(
+        color,
+        0,
+        0,
+        GLOW_SCALE,
+        false,
+        quality,
+        GLOW_DISTANCE,
+      );
+      g.active = false;
+      g.setPaddingOverride(null);
+      return g;
+    };
 
-    const duplicateGlow = organism.duplicateContainer.filters!.internal.addGlow(
-      color, 0, undefined, undefined, undefined, this.config.glowQuality,
-    );
-    duplicateGlow.setPaddingOverride(null);
-
-    return { glow, duplicateGlow };
+    return {
+      glow: create(organism.filters!.internal),
+      duplicateGlow: create(organism.duplicateContainer.filters!.internal),
+    };
   }
 
   private removePair(organism: Organism, pair: GlowPair): void {
