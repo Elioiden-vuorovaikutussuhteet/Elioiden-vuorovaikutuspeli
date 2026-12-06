@@ -60,7 +60,7 @@ export default class GlowManager {
 
     state.currentHP += amount;
 
-    this.updateOverall(organism, state);
+    this.updateOverall(state);
     this.playPulse(organism, state, amount);
   }
 
@@ -94,7 +94,7 @@ export default class GlowManager {
     return { outer, inner, tweens: [] };
   }
 
-  private updateOverall(organism: Organism, state: GlowState): void {
+  private updateOverall(state: GlowState): void {
     const { outer, inner } = state.overall;
     const delta = state.currentHP - state.initialHP;
     const hasChange = delta !== 0;
@@ -105,8 +105,8 @@ export default class GlowManager {
 
     state.overall.tweens.forEach((t) => t.stop());
     if (hasChange) {
-      this.setActive(organism, outer, true);
-      this.setActive(organism, inner, true);
+      this.setActive(outer, true);
+      this.setActive(inner, true);
     }
 
     state.overall.tweens = [
@@ -116,7 +116,7 @@ export default class GlowManager {
         duration: this.config.easeInDuration,
         ease: "Sine.inOut",
         onComplete: () => {
-          if (!hasChange) this.setActive(organism, outer, false);
+          if (!hasChange) this.setActive(outer, false);
         },
       }),
       this.scene.tweens.add({
@@ -125,7 +125,7 @@ export default class GlowManager {
         duration: this.config.easeInDuration,
         ease: "Sine.inOut",
         onComplete: () => {
-          if (!hasChange) this.setActive(organism, inner, false);
+          if (!hasChange) this.setActive(inner, false);
         },
       }),
     ];
@@ -158,7 +158,7 @@ export default class GlowManager {
     pair.duplicateGlow.color = color;
     pair.glow.outerStrength = 0;
     pair.duplicateGlow.outerStrength = 0;
-    this.setActive(organism, pair, true);
+    this.setActive(pair, true);
 
     const tween = this.scene.tweens.add({
       targets: [pair.glow, pair.duplicateGlow],
@@ -169,20 +169,16 @@ export default class GlowManager {
       onComplete: () => {
         pair.glow.outerStrength = 0;
         pair.duplicateGlow.outerStrength = 0;
-        this.setActive(organism, pair, false);
+        this.setActive(pair, false);
       },
     });
 
     state.pulse = { pair, tween };
   }
 
-  private setActive(
-    organism: Organism,
-    pair: GlowPair,
-    active: boolean,
-  ): void {
+  private setActive(pair: GlowPair, active: boolean): void {
     pair.glow.active = active;
-    pair.duplicateGlow.active = active && organism.duplicateContainer.visible;
+    pair.duplicateGlow.active = active;
   }
 
   private getQuality(): number {

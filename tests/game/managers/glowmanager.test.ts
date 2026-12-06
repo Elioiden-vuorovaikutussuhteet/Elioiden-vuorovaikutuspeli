@@ -26,7 +26,7 @@ describe("GlowManager", () => {
     remove: vi.fn(),
   });
 
-  const createMockOrganism = (duplicateVisible = true): Organism => {
+  const createMockOrganism = (): Organism => {
     const orgFilters = {
       internal: createMockFilterList(),
       external: createMockFilterList(),
@@ -37,7 +37,6 @@ describe("GlowManager", () => {
     };
 
     const duplicateContainer = {
-      visible: duplicateVisible,
       filters: null as typeof dupFilters | null,
       enableFilters: vi.fn(function (this: {
         filters: typeof dupFilters | null;
@@ -155,27 +154,6 @@ describe("GlowManager", () => {
       1,
       6,
     );
-  });
-
-  it("keeps duplicateGlow inactive while duplicateContainer is hidden", () => {
-    const organism = createMockOrganism(false);
-
-    glowManager.healthChanged(organism, 10, 100);
-
-    const mainGlows = vi
-      .mocked(organism.filters!.internal.addGlow)
-      .mock.results.map((r) => r.value);
-    const dupGlows = vi
-      .mocked(organism.duplicateContainer.filters!.internal.addGlow)
-      .mock.results.map((r) => r.value);
-
-    expect(mainGlows.every((g) => g.active)).toBe(true);
-    expect(dupGlows.every((g) => !g.active)).toBe(true);
-
-    organism.duplicateContainer.visible = true;
-    glowManager.healthChanged(organism, 5, 100);
-
-    expect(dupGlows.every((g) => g.active)).toBe(true);
   });
 
   it("reuses overall and pulse glows and restarts tweens when already glowing", () => {
