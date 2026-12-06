@@ -194,16 +194,17 @@ export default class GlowManager {
       organism.duplicateContainer.enableFilters();
     }
 
+    const { glowScale, glowDistance } = this.config;
     const quality = this.getQuality();
     const create = (list: Phaser.GameObjects.Components.FilterList) => {
       const g = list.addGlow(
         color,
         0,
         0,
-        GLOW_SCALE,
+        glowScale,
         false,
         quality,
-        GLOW_DISTANCE,
+        glowDistance,
       );
       g.active = false;
       g.setPaddingOverride(null);

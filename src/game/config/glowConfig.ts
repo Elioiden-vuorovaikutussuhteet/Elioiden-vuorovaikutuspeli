@@ -22,6 +22,8 @@ export const GlowConfigSchema = z.object({
   whiteGlow: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
 
   glowQuality: z.number(),
+  glowScale: z.number().positive().default(1.6),
+  glowDistance: z.number().int().min(1).default(6),
   outerOuterStrength: z.number(),
   innerOuterStrength: z.number(),
   outerDuration: z.number(),
@@ -42,6 +44,8 @@ export const glowConfig: GlowConfig = {
   negativeGlow: 0xb83232,
   whiteGlow: 0xffffff,
   glowQuality: 2,
+  glowScale: 1.6,
+  glowDistance: 6,
   outerOuterStrength: 30,
   innerOuterStrength: 3,
   outerDuration: 400,

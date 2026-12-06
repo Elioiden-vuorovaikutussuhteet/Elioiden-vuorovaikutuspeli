@@ -106,30 +106,30 @@ describe("GlowManager", () => {
       glowConfig.whiteGlow,
       0,
       0,
-      1.6,
+      glowConfig.glowScale,
       false,
       glowConfig.glowQuality,
-      6,
+      glowConfig.glowDistance,
     );
     expect(organism.filters!.internal.addGlow).toHaveBeenNthCalledWith(
       2,
       glowConfig.whiteGlow,
       0,
       0,
-      1.6,
+      glowConfig.glowScale,
       false,
       glowConfig.glowQuality,
-      6,
+      glowConfig.glowDistance,
     );
     expect(organism.filters!.internal.addGlow).toHaveBeenNthCalledWith(
       3,
       glowConfig.positiveGlow,
       0,
       0,
-      1.6,
+      glowConfig.glowScale,
       false,
       glowConfig.glowQuality,
-      6,
+      glowConfig.glowDistance,
     );
 
     expect(organism.filters!.external.addGlow).not.toHaveBeenCalled();
@@ -149,10 +149,10 @@ describe("GlowManager", () => {
       glowConfig.whiteGlow,
       0,
       0,
-      1.6,
+      glowConfig.glowScale,
       false,
       1,
-      6,
+      glowConfig.glowDistance,
     );
   });
 
