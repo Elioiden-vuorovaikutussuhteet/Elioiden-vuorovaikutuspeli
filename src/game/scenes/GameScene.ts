@@ -43,11 +43,16 @@ export default class GameScene extends Phaser.Scene {
     for (const image of this.config.images) {
       this.load.image(image.key, image.file);
     }
+    if (
+      !this.config.images.some((image) => image.key === "broken_amf_sprite")
+    ) {
+      this.load.image("broken_amf_sprite", "brokenamf.png");
+    }
 
     this.load.setPath();
     const seen = new Set<string>();
     for (const organism of organisms) {
-      const url = organism.texture; 
+      const url = organism.texture;
       if (
         url?.startsWith("/api/images/") &&
         !seen.has(url) &&
@@ -132,6 +137,9 @@ export default class GameScene extends Phaser.Scene {
     if (typeof window !== "undefined") {
       window.lightning = () => {
         this.playLightningAnimation();
+      };
+      window.squirrel = () => {
+        this.playSquirrelAnimation();
       };
     }
 
@@ -271,9 +279,13 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private getBrokenTexture(organism: Organism): string {
-    return organism.organismData.id === "acacia"
-      ? "broken_acacia_sprite"
-      : "broken_sapota_sprite";
+    if (organism.organismData.id === "acacia") {
+      return "broken_acacia_sprite";
+    }
+    if (organism.organismData.id === "amf") {
+      return "broken_amf_sprite";
+    }
+    return "broken_sapota_sprite";
   }
 
   private playLightningAnimation(lightningEffects?: () => void): void {
@@ -282,6 +294,43 @@ export default class GameScene extends Phaser.Scene {
     this.scene.pause();
     this.scene.launch("LightningScene", { lightningEffects });
     this.scene.bringToTop("LightningScene");
+  }
+
+  private playSquirrelAnimation(squirrelEffects?: () => void): void {
+    if (this.scene.isActive?.("SquirrelScene")) return;
+
+    const amf = this.organismManager.getOrganismMap().get("amf");
+    let targetX: number | undefined;
+    let targetY: number | undefined;
+    let targetRadius: number | undefined;
+
+    if (amf) {
+      const cam = this.cameras.main;
+      const zoom = cam.zoom ?? 1;
+      const viewX = cam.worldView?.x ?? cam.scrollX ?? 0;
+      const viewY = cam.worldView?.y ?? cam.scrollY ?? 0;
+      targetX = (amf.x - viewX) * zoom;
+      targetY = (amf.y - viewY) * zoom;
+      if (typeof amf.displayWidth === "number" && amf.displayWidth > 0) {
+        targetRadius = amf.displayWidth * zoom * 0.5;
+      }
+    }
+
+    const onSquirrelEat = () => {
+      if (amf) {
+        this.setBrokenTexture(amf);
+      }
+      squirrelEffects?.();
+    };
+
+    this.scene.pause();
+    this.scene.launch("SquirrelScene", {
+      squirrelEffects: onSquirrelEat,
+      targetX,
+      targetY,
+      targetRadius,
+    });
+    this.scene.bringToTop("SquirrelScene");
   }
 
   update() {

@@ -5,4 +5,5 @@ interface Window {
   spawnRandomEvent?: () => void;
   deleteOne?: (id: string) => void;
   lightning?: () => void;
+  squirrel?: () => void;
 }

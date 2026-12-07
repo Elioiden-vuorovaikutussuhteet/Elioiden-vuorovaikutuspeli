@@ -49,15 +49,13 @@ import {
   PulseSpeedMultipliersSchema,
   pulseSpeedMultipliers,
 } from "./pulseSpeedConfig";
-import {
-  SpawnOrderSchema,
-  spawnOrder
-} from "./spawnOrderConfig"
+import { SpawnOrderSchema, spawnOrder } from "./spawnOrderConfig";
 import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
 import {
   RandomEventsConfigSchema,
   randomEventsConfig,
 } from "./randomEventsConfig";
+import { SquirrelConfigSchema, squirrelConfig } from "./squirrelConfig";
 
 export const configRegistry = [
   {
@@ -207,6 +205,12 @@ export const configRegistry = [
         label: "Lightning Scene",
         schema: LightningConfigSchema,
         defaults: lightningConfig,
+      },
+      {
+        id: "squirrel",
+        label: "Squirrel Scene",
+        schema: SquirrelConfigSchema,
+        defaults: squirrelConfig,
       },
     ],
   },
