@@ -1,24 +1,10 @@
 import { useState } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { z } from "zod";
 import DynamicForm from "./DynamicForm";
 import { type OrganismData } from "../game/data/organisms";
 import { type OrganismsRelations } from "../game/data/relations";
 import { type PopupText } from "../game/data/popupTexts";
-
-type Schema = z.ZodObject<z.ZodRawShape>;
-
-function buildDefaults(schema: Schema): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, field] of Object.entries(schema.shape)) {
-    if (field instanceof z.ZodNumber) out[key] = 0;
-    else if (field instanceof z.ZodString) out[key] = "";
-    else if (field instanceof z.ZodBoolean) out[key] = false;
-    else if (field instanceof z.ZodArray) out[key] = [];
-    else if (field instanceof z.ZodObject) out[key] = buildDefaults(field as Schema);
-  }
-  return out;
-}
+import { buildDefaults, type Schema } from "./BuildDefaults";
 
 interface AddRelationFormProps {
   sourceId: string;

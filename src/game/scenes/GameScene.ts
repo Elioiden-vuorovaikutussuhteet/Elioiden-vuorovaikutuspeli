@@ -13,7 +13,9 @@ import type { Connection } from "../types/Connection";
 import CursorManager from "../managers/CursorManager";
 import { glowConfig } from "../config/glowConfig";
 import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
+import { randomEventsConfig } from "../config/randomEventsConfig";
 import RandomEventManager from "../managers/RandomEventManager";
+import { organisms } from "../data/organisms";
 
 export default class GameScene extends Phaser.Scene {
   private cameraManager!: CameraManager;
@@ -41,8 +43,24 @@ export default class GameScene extends Phaser.Scene {
     for (const image of this.config.images) {
       this.load.image(image.key, image.file);
     }
-    if (!this.config.images.some((image) => image.key === "broken_amf_sprite")) {
+    if (
+      !this.config.images.some((image) => image.key === "broken_amf_sprite")
+    ) {
       this.load.image("broken_amf_sprite", "brokenamf.png");
+    }
+
+    this.load.setPath();
+    const seen = new Set<string>();
+    for (const organism of organisms) {
+      const url = organism.texture;
+      if (
+        url?.startsWith("/api/images/") &&
+        !seen.has(url) &&
+        !this.textures.exists(url)
+      ) {
+        seen.add(url);
+        this.load.image(url, url);
+      }
     }
   }
 
@@ -205,14 +223,14 @@ export default class GameScene extends Phaser.Scene {
         // spawns the second organism
         this.arrowManager.spawnNextOrganism();
       });
-      this.time.delayedCall(this.config.randomEventSpawnDelayMs, () => {
+      this.time.delayedCall(randomEventsConfig.spawnDelayMs, () => {
         this.randomEventManager.startRandomEvents(
           this,
           this.organismManager.getOrganisms(),
           this.arrowManager,
-          this.config.randomEventCheckIntervalMs,
-          this.config.randomEventChance,
-          this.config.randomEventMaxPerGame,
+          randomEventsConfig.checkIntervalMs,
+          randomEventsConfig.spawnChance,
+          randomEventsConfig.maxEventsPerGame,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
           (organism) => this.setBrokenTexture(organism),
@@ -294,7 +312,7 @@ export default class GameScene extends Phaser.Scene {
       targetX = (amf.x - viewX) * zoom;
       targetY = (amf.y - viewY) * zoom;
       if (typeof amf.displayWidth === "number" && amf.displayWidth > 0) {
-        targetRadius = (amf.displayWidth * zoom) * 0.5;
+        targetRadius = amf.displayWidth * zoom * 0.5;
       }
     }
 

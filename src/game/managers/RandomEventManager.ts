@@ -88,11 +88,7 @@ export default class RandomEventManager {
       this.stopRandomEvents();
     }
 
-    // Healing events use the whole target pool; all other events affect one randomly selected organism.
-    const targets =
-      event.effect.type === "healAll"
-        ? targetPool
-        : [targetPool[Math.floor(Math.random() * targetPool.length)]];
+    const targets = [targetPool[Math.floor(Math.random() * targetPool.length)]];
 
     if (event.effect.type === "remove") {
       const target = targets[0];

@@ -13,14 +13,8 @@ public applyEffect(
         organism.changeHealth(-effect.amount);
       }
       break;
-      //this is one target heal for upcoming carcass
-    case "heal":
-      for (const organism of organisms) {
-        organism.changeHealth(effect.amount);
-      }
-      break;
 
-    case "healAll":
+    case "heal":
       for (const organism of organisms) {
         organism.changeHealth(effect.amount);
       }
