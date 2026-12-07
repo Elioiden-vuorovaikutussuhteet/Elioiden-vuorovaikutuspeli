@@ -8,7 +8,7 @@ export default class CarcassAnimation {
                 key: 'carcass-run',
                 frames: scene.anims.generateFrameNumbers(
                     'carcass-run',
-                    {start: 0, end: 3}
+                    {start: 0, end: 10}
                 ),
                 frameRate: 12, 
                 repeat: -1

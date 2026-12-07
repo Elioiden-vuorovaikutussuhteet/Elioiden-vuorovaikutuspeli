@@ -34,8 +34,8 @@ export default class CarcassScene extends Phaser.Scene {
   preload(): void {
     this.load.setPath(this.assetsPath);
     this.load.spritesheet("carcass-run", "carcass.png", {
-      frameWidth: 375,
-      frameHeight: 500,
+      frameWidth: 2048,
+      frameHeight: 1536,
     });
     this.load.spritesheet("carcass-fall", "carcass_fall.png", {
       frameWidth: 375,
@@ -55,8 +55,8 @@ export default class CarcassScene extends Phaser.Scene {
           return;
         }
 
-        const scale = 0.5;
-        const halfWidth = (375 * scale) / 2;
+        const scale = 0.20;
+        const halfWidth = (2048 * scale) / 2;
         const carcass = new CarcassRandomEvent(
           this.gameScene,
           this.camera.worldView.x - halfWidth,
