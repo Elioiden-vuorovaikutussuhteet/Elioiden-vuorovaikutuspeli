@@ -20,6 +20,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playSquirrelAnimation?: (squirrelEffects: () => void) => void,
   ): void {
     if (this.randomEventTimer) return;
     this.maxOccurrencesPerGame = maxOccurrencesPerGame;
@@ -36,6 +37,7 @@ export default class RandomEventManager {
           removeOrganism,
           playLightningAnimation,
           setBrokenTexture,
+          playSquirrelAnimation,
         );
       }
     }, checkIntervalMs);
@@ -54,6 +56,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playSquirrelAnimation?: (squirrelEffects: () => void) => void,
   ): void {
     if (this.totalOccurrences >= this.maxOccurrencesPerGame) {
       this.stopRandomEvents();
@@ -116,7 +119,7 @@ export default class RandomEventManager {
         : event.effect.amount;
 
     const applyHealthChange = () => {
-      if (event.id === "lightningStrike") {
+      if (event.id === "lightningStrike" || event.id === "squirrel") {
         targets.forEach((organism) => setBrokenTexture?.(organism));
       }
 
@@ -130,6 +133,8 @@ export default class RandomEventManager {
 
     if (event.id === "lightningStrike" && playLightningAnimation) {
       playLightningAnimation(applyHealthChange);
+    } else if (event.id === "squirrel" && playSquirrelAnimation) {
+      playSquirrelAnimation(applyHealthChange);
     } else {
       applyHealthChange();
     }

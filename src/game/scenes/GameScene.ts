@@ -119,6 +119,7 @@ export default class GameScene extends Phaser.Scene {
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
           (organism) => this.setBrokenTexture(organism),
+          (squirrelEffects) => this.playSquirrelAnimation(squirrelEffects),
         );
       };
     }
@@ -234,6 +235,7 @@ export default class GameScene extends Phaser.Scene {
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
           (organism) => this.setBrokenTexture(organism),
+          (squirrelEffects) => this.playSquirrelAnimation(squirrelEffects),
         );
       });
     });

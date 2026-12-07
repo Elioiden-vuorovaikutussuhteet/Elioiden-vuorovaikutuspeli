@@ -200,4 +200,46 @@ describe("RandomEventManager", () => {
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledTimes(4);
     randomSpy.mockRestore();
   });
+
+  it("defers Squirrel damage and broken texture until the squirrel-effect callback", () => {
+    const manager = new RandomEventManager();
+    const target = {
+      organismData: { id: "amf" },
+    } as Organism;
+    const arrowManager = {
+      playRandomEventPulses: vi.fn(),
+    } as unknown as ArrowManager;
+    const removeOrganism = vi.fn();
+    const playLightningAnimation = vi.fn();
+    const setBrokenTexture = vi.fn();
+    let applySquirrelEffect: (() => void) | undefined;
+    const playSquirrelAnimation = vi.fn((squirrelEffects: () => void) => {
+      applySquirrelEffect = squirrelEffects;
+    });
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+
+    manager.triggerRandomEvent(
+      [target],
+      arrowManager,
+      removeOrganism,
+      playLightningAnimation,
+      setBrokenTexture,
+      playSquirrelAnimation,
+    );
+
+    expect(playSquirrelAnimation).toHaveBeenCalledOnce();
+    expect(playLightningAnimation).not.toHaveBeenCalled();
+    expect(arrowManager.playRandomEventPulses).not.toHaveBeenCalled();
+    expect(setBrokenTexture).not.toHaveBeenCalled();
+
+    applySquirrelEffect?.();
+
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["amf"],
+      -80,
+    );
+    expect(setBrokenTexture).toHaveBeenCalledOnce();
+    expect(setBrokenTexture).toHaveBeenCalledWith(target);
+    randomSpy.mockRestore();
+  });
 });
