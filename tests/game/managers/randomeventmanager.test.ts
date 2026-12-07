@@ -147,7 +147,7 @@ describe("RandomEventManager", () => {
     const playGazelleAnimation = vi.fn((effect: () => void) => {
       applyGazelleEffect = effect;
     });
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.9);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
 
     manager.triggerRandomEvent(
       [target],
