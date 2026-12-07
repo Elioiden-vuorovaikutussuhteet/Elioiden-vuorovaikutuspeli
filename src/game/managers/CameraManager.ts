@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { cameraConfig } from "../config";
+import { cameraConfig, forceConfig } from "../config";
 
 export { cameraConfig };
 
@@ -24,8 +24,7 @@ export default class CameraManager {
     const screenH = cam.height;
 
     this.updateBounds(screenW, screenH);
-    cam.scrollX = 0;
-    cam.scrollY = 0;
+    cam.centerOn(forceConfig.worldWidth / 2, forceConfig.worldHeight / 2);
 
     this.uiCamera = cameras.add(0, 0, screenW, screenH);
     this.uiCamera.setScroll(0, 0);
@@ -33,21 +32,37 @@ export default class CameraManager {
   }
 
   private updateBounds(width: number, height: number) {
-    const boundW = Math.max(width, cameraConfig.MIN_WORLD_WIDTH);
-    const boundH = Math.max(height, cameraConfig.MIN_WORLD_HEIGHT);
+    const boundW = Math.max(
+      width,
+      forceConfig.worldWidth,
+      cameraConfig.MIN_WORLD_WIDTH,
+    );
+    const boundH = Math.max(
+      height,
+      forceConfig.worldHeight,
+      cameraConfig.MIN_WORLD_HEIGHT,
+    );
 
     this.scene.cameras.main.setBounds(
-      width / 2 - boundW * 1.5,
-      height / 2 - boundH * 1.5,
+      forceConfig.worldWidth / 2 - boundW * 1.5,
+      forceConfig.worldHeight / 2 - boundH * 1.5,
       boundW * 3,
       boundH * 3,
     );
   }
 
   private setupResize() {
+    const cam = this.scene.cameras.main;
+    let prevW = cam.width;
+    let prevH = cam.height;
+
     const onResize = (gameSize: Phaser.Structs.Size) => {
       if (gameSize.width <= 0 || gameSize.height <= 0) return;
       this.updateBounds(gameSize.width, gameSize.height);
+      cam.scrollX += (prevW - gameSize.width) / 2;
+      cam.scrollY += (prevH - gameSize.height) / 2;
+      prevW = gameSize.width;
+      prevH = gameSize.height;
       this.uiCamera.setSize(gameSize.width, gameSize.height);
     };
 

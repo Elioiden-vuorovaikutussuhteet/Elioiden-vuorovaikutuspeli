@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { DEFAULT_FORCE_CONFIG } from "./config/forceConfig";
+import { forceConfig } from "./config/forceConfig";
 import GameScene from "./scenes/GameScene";
 import MenuScene from "./scenes/MenuScene";
 import TutorialScene from "./scenes/TutorialScene";
@@ -29,10 +29,10 @@ export function createGame(parent: HTMLElement) {
       OrganismInfoScene,
     ],
     scale: {
-      mode: Phaser.Scale.FIT,
+      mode: Phaser.Scale.EXPAND,
       autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: DEFAULT_FORCE_CONFIG.worldWidth,
-      height: DEFAULT_FORCE_CONFIG.worldHeight,
+      width: forceConfig.worldWidth,
+      height: forceConfig.worldHeight,
     },
     physics: {
       default: "arcade",

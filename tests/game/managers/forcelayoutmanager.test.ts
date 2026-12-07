@@ -44,7 +44,7 @@ vi.mock("../../../src/game/data/organisms", () => ({
 
 import ForceLayoutManager from "../../../src/game/managers/ForceLayoutManager";
 import type Organism from "../../../src/game/entities/organism";
-import { DEFAULT_FORCE_CONFIG } from "../../../src/game/config/forceConfig";
+import { forceConfig } from "../../../src/game/config/forceConfig";
 
 describe("ForceLayoutManager", () => {
   let layoutManager: ForceLayoutManager;
@@ -68,7 +68,7 @@ describe("ForceLayoutManager", () => {
     expect(config.worldHeight).toBe(1080);
     expect(config.centerX).toBe(960);
     expect(config.centerY).toBe(540);
-    expect(config.linkDistance).toBe(DEFAULT_FORCE_CONFIG.linkDistance);
+    expect(config.linkDistance).toBe(forceConfig.linkDistance);
   });
 
   it("computes spawn position using organism data offsets", () => {

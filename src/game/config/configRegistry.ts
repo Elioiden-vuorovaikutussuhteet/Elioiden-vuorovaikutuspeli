@@ -21,7 +21,7 @@ import {
   hintButtonUIConfig,
 } from "./buttonConfig";
 import { CameraConfigSchema, cameraConfig } from "./cameraConfig";
-import { ForceLayoutConfigSchema, DEFAULT_FORCE_CONFIG } from "./forceConfig";
+import { ForceLayoutConfigSchema, forceConfig } from "./forceConfig";
 import { GlowConfigSchema, glowConfig } from "./glowConfig";
 import {
   InteractionConfigSchema,
@@ -76,7 +76,7 @@ export const configRegistry = [
         id: "force",
         label: "Force Layout",
         schema: ForceLayoutConfigSchema,
-        defaults: DEFAULT_FORCE_CONFIG,
+        defaults: forceConfig,
       },
     ],
   },

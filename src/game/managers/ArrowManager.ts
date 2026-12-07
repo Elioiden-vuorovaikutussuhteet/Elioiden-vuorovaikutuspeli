@@ -13,12 +13,12 @@ import ArrowRenderer from "./ArrowRenderer";
 import ForceLayoutManager from "./ForceLayoutManager";
 import { getInteractionId } from "../data/popupTexts";
 import {
-  DEFAULT_FORCE_CONFIG,
+  forceConfig,
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 import { spawnOrder } from "../config/spawnOrderConfig";
 
-export { DEFAULT_FORCE_CONFIG, type ForceLayoutConfig };
+export { forceConfig, type ForceLayoutConfig };
 
 export default class ArrowManager {
   private scene: Phaser.Scene;

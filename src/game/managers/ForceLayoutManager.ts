@@ -14,7 +14,7 @@ import type Organism from "../entities/organism";
 import type { Connection } from "../types/Connection";
 import { organismDataMap } from "../data/organisms";
 import {
-  DEFAULT_FORCE_CONFIG,
+  forceConfig,
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 
@@ -49,7 +49,7 @@ export default class ForceLayoutManager {
   ) {
     this.simulation = forceSimulation<ForceNode, ForceLink>([]).stop();
     this.config = {
-      ...DEFAULT_FORCE_CONFIG,
+      ...forceConfig,
       worldWidth: Math.max(worldWidth, MIN_WORLD_WIDTH),
       worldHeight: Math.max(worldHeight, MIN_WORLD_HEIGHT),
       centerX: worldWidth / 2,
