@@ -1,6 +1,8 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, configDefaults } from "vitest/config";
 
+const baseExclude = ["tests/playwright/**", ...configDefaults.exclude];
+
 //vite.dev/config/
 export default defineConfig({
   define: {
@@ -35,16 +37,33 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     restoreMocks: true,
     silent: false,
     reporters: ["verbose"],
-    exclude: ["tests/playwright/**", ...configDefaults.exclude],
+    exclude: baseExclude,
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/main.tsx", "src/game/data/**", "tests/playwright/**"],
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "server",
+          environment: "node",
+          include: ["tests/server/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "client",
+          environment: "jsdom",
+          exclude: ["tests/server/**", ...baseExclude],
+        },
+      },
+    ],
   },
 });

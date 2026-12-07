@@ -22,6 +22,7 @@ export const OrganismUIConfigSchema = z.object({
   scaleTween: z.object({
     sensitivity: z.number(),
     minHealthRatio: z.number(),
+    maxHealthRatio: z.number(),
     duration: z.number(),
     ease: z.string(),
   }),
@@ -95,7 +96,8 @@ export const organismUIConfig: OrganismUIConfig = {
   },
   scaleTween: {
     sensitivity: 0.5,
-    minHealthRatio: 0.1,
+    minHealthRatio: 0.5,
+    maxHealthRatio: 1.5,
     duration: 500,
     ease: "Sine.easeInOut",
   },

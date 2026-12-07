@@ -123,7 +123,7 @@ describe("profileRoutes", () => {
     expect(mockConnect).not.toHaveBeenCalled();
   });
 
-  it("POST /api/profiles creates a profile and clones configs when cloneFrom is set", async () => {
+  it("POST /api/profiles creates a profile and fast-path clones configs when source has no images", async () => {
     const created = {
       id: "bio-1",
       name: "Bio 1",
@@ -133,6 +133,7 @@ describe("profileRoutes", () => {
     mockClient.query
       .mockResolvedValueOnce({}) // BEGIN
       .mockResolvedValueOnce({ rows: [created] }) // INSERT profiles
+      .mockResolvedValueOnce({ rows: [] }) // SELECT profile_images (none)
       .mockResolvedValueOnce({}) // INSERT cloned game_configs
       .mockResolvedValueOnce({}); // COMMIT
 
@@ -152,6 +153,79 @@ describe("profileRoutes", () => {
       expect.stringContaining("INSERT INTO game_configs"),
       ["bio-1", "default"],
     );
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("POST /api/profiles clones profile_images with new UUIDs and rewrites config URLs", async () => {
+    const oldId1 = "11111111-1111-4111-8111-111111111111";
+    const oldId2 = "22222222-2222-4222-8222-222222222222";
+    const unmappedId = "99999999-9999-4999-8999-999999999999";
+    const created = {
+      id: "bio-2",
+      name: "Bio 2",
+      is_active: false,
+      created_at: "2026-12-03",
+    };
+    const ecosystem = {
+      organisms: [
+        { id: "fox", texture: `/api/images/${oldId1}` },
+        { id: "wolf", texture: `/api/images/${oldId2.toUpperCase()}` },
+        { id: "acacia", texture: "acacia_sprite" },
+        { id: "external", texture: `/api/images/${unmappedId}` },
+      ],
+    };
+
+    mockClient.query
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockResolvedValueOnce({ rows: [created] }) // INSERT profiles
+      .mockResolvedValueOnce({ rows: [{ id: oldId1 }, { id: oldId2 }] }) // SELECT profile_images
+      .mockResolvedValueOnce({}) // INSERT profile_images #1
+      .mockResolvedValueOnce({}) // INSERT profile_images #2
+      .mockResolvedValueOnce({
+        rows: [{ domain: "ecosystem", config: ecosystem }],
+      }) // SELECT game_configs
+      .mockResolvedValueOnce({}) // INSERT rewritten game_configs
+      .mockResolvedValueOnce({}); // COMMIT
+
+    const res = await fetch(`${baseUrl}/api/profiles`, {
+      method: "POST",
+      headers: JSON_ADMIN,
+      body: JSON.stringify({
+        id: "bio-2",
+        name: "Bio 2",
+        cloneFrom: "bio-1",
+      }),
+    });
+
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual(created);
+
+    const imageInserts = mockClient.query.mock.calls.filter(([sql]) =>
+      String(sql).includes("INSERT INTO profile_images"),
+    );
+    expect(imageInserts).toHaveLength(2);
+
+    const [newId1, target1, src1, srcProf1] = imageInserts[0][1] as string[];
+    const [newId2, target2, src2, srcProf2] = imageInserts[1][1] as string[];
+    expect(newId1).not.toBe(oldId1);
+    expect(newId2).not.toBe(oldId2);
+    expect(newId1).not.toBe(newId2);
+    expect([target1, src1, srcProf1]).toEqual(["bio-2", oldId1, "bio-1"]);
+    expect([target2, src2, srcProf2]).toEqual(["bio-2", oldId2, "bio-1"]);
+
+    const configInsert = mockClient.query.mock.calls.find(([sql]) =>
+      String(sql).includes("INSERT INTO game_configs"),
+    );
+    expect(configInsert?.[1].slice(0, 2)).toEqual(["bio-2", "ecosystem"]);
+    expect(JSON.parse(configInsert?.[1][2] as string)).toEqual({
+      organisms: [
+        { id: "fox", texture: `/api/images/${newId1}` },
+        { id: "wolf", texture: `/api/images/${newId2}` },
+        { id: "acacia", texture: "acacia_sprite" },
+        { id: "external", texture: `/api/images/${unmappedId}` },
+      ],
+    });
+    expect(mockClient.query).toHaveBeenLastCalledWith("COMMIT");
     expect(mockClient.release).toHaveBeenCalledTimes(1);
   });
 

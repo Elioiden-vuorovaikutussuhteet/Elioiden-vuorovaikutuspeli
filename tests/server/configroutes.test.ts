@@ -265,6 +265,39 @@ describe("configRoutes", () => {
         ["bio-1", "permanentArrow", JSON.stringify(updatedConfig)],
       );
     });
+
+    it("prunes orphaned images after saving ecosystem", async () => {
+      const imgId = "11111111-1111-4111-8111-111111111111";
+      const ecosystem = {
+        organisms: [{ id: "fox", image: `/api/images/${imgId}` }],
+        relations: [],
+        popupTexts: {},
+      };
+      mockQuery
+        .mockResolvedValueOnce({
+          rows: [{ config: ecosystem, updated_at: "2026-12-03T00:00:00.000Z" }],
+        })
+        .mockResolvedValueOnce({
+          rows: [{ text: JSON.stringify(ecosystem) }],
+        })
+        .mockResolvedValueOnce({ rowCount: 1 });
+
+      const { status } = await request(
+        createTestApp(true),
+        "/api/configs/bio-1/ecosystem",
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(ecosystem),
+        },
+      );
+
+      expect(status).toBe(200);
+      expect(mockQuery).toHaveBeenLastCalledWith(
+        "DELETE FROM profile_images WHERE profile_id = $1 AND NOT (id = ANY($2::text[]))",
+        ["bio-1", [imgId]],
+      );
+    });
   });
 
   describe("DELETE /api/configs/:profileId/:domain", () => {
@@ -325,6 +358,26 @@ describe("configRoutes", () => {
       expect(mockQuery).toHaveBeenLastCalledWith(
         "DELETE FROM game_configs WHERE profile_id = $1 AND domain = $2",
         ["bio-1", "permanentArrow"],
+      );
+    });
+
+    it("prunes orphaned images after resetting ecosystem", async () => {
+      mockQuery
+        .mockResolvedValueOnce({ rows: [{ id: "bio-1" }] })
+        .mockResolvedValueOnce({ rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rowCount: 1 });
+
+      const { status } = await request(
+        createTestApp(true),
+        "/api/configs/bio-1/ecosystem",
+        { method: "DELETE" },
+      );
+
+      expect(status).toBe(200);
+      expect(mockQuery).toHaveBeenLastCalledWith(
+        "DELETE FROM profile_images WHERE profile_id = $1 AND NOT (id = ANY($2::text[]))",
+        ["bio-1", []],
       );
     });
   });
