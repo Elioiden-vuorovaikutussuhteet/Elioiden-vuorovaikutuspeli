@@ -47,5 +47,15 @@ export const randomEvents: RandomEventData[] = [
     type: "heal",
     amount: 40,
   },
-},
+  },
+  {
+    id: "herbivore",
+    name: "Herbivore",
+    affectedOrganisms: ["amf"],
+    chance: 50,
+    effect: {
+      type: "damage",
+      amount: 40,
+    },
+  }
 ];
