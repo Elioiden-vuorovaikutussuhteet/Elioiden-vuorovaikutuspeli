@@ -20,6 +20,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playGazelleAnimation?: (gazelleEffects: () => void) => void,
     playSquirrelAnimation?: (squirrelEffects: () => void) => void,
   ): void {
     if (this.randomEventTimer) return;
@@ -37,6 +38,7 @@ export default class RandomEventManager {
           removeOrganism,
           playLightningAnimation,
           setBrokenTexture,
+          playGazelleAnimation,
           playSquirrelAnimation,
         );
       }
@@ -48,7 +50,7 @@ export default class RandomEventManager {
       clearInterval(this.randomEventTimer);
       this.randomEventTimer = undefined;
     }
-}
+  }
 
   public triggerRandomEvent(
     organisms: Organism[],
@@ -56,6 +58,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playGazelleAnimation?: (gazelleEffects: () => void) => void,
     playSquirrelAnimation?: (squirrelEffects: () => void) => void,
   ): void {
     if (this.totalOccurrences >= this.maxOccurrencesPerGame) {
@@ -99,10 +102,7 @@ export default class RandomEventManager {
 
       const applyEffect = () => {
         removeOrganism?.(target);
-        console.log(
-          "RANDOM EVENT HAPPENED",
-          `${event.name} happened`,
-        );
+        console.log("RANDOM EVENT HAPPENED", `${event.name} happened`);
       };
 
       if (playLightningAnimation) {
@@ -133,6 +133,8 @@ export default class RandomEventManager {
 
     if (event.id === "lightningStrike" && playLightningAnimation) {
       playLightningAnimation(applyHealthChange);
+    } else if (event.id === "carcass" && playGazelleAnimation) {
+      playGazelleAnimation(applyHealthChange);
     } else if (event.id === "squirrel" && playSquirrelAnimation) {
       playSquirrelAnimation(applyHealthChange);
     } else {
@@ -140,35 +142,35 @@ export default class RandomEventManager {
     }
   }
 
-// Weighted random selection is used to select random event
-private selectEvent(): RandomEventData {
-  const availableEvents = randomEvents.filter((event) => {
-    const occurrenceCount = this.occurrenceCounts.get(event.id) ?? 0;
-    return (
-      event.maxOccurrencesPerGame === undefined ||
-      occurrenceCount < event.maxOccurrencesPerGame
-    );
-  });
+  // Weighted random selection is used to select random event
+  private selectEvent(): RandomEventData {
+    const availableEvents = randomEvents.filter((event) => {
+      const occurrenceCount = this.occurrenceCounts.get(event.id) ?? 0;
+      return (
+        event.maxOccurrencesPerGame === undefined ||
+        occurrenceCount < event.maxOccurrencesPerGame
+      );
+    });
 
-  if (availableEvents.length === 0) {
-    throw new Error("No random events are available");
-  }
-
-  const totalChance = availableEvents.reduce(
-    (sum, event) => sum + event.chance,
-    0,
-  );
-
-  let random = Math.random() * totalChance;
-
-  for (const event of availableEvents) {
-    random -= event.chance;
-
-    if (random < 0) {
-      return event;
+    if (availableEvents.length === 0) {
+      throw new Error("No random events are available");
     }
-  }
 
-  return availableEvents[availableEvents.length - 1];
-}
+    const totalChance = availableEvents.reduce(
+      (sum, event) => sum + event.chance,
+      0,
+    );
+
+    let random = Math.random() * totalChance;
+
+    for (const event of availableEvents) {
+      random -= event.chance;
+
+      if (random < 0) {
+        return event;
+      }
+    }
+
+    return availableEvents[availableEvents.length - 1];
+  }
 }

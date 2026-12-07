@@ -160,6 +160,21 @@ export default function AdminPage() {
         boxSizing: "border-box",
       }}
     >
+    <a
+      href="https://github.com/Elioiden-vuorovaikutussuhteet/Elioiden-vuorovaikutuspeli/wiki/Admin-Page-Guide"
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        position: "absolute",
+        top: "20px",
+        right: "20px",
+        textDecoration: "none",
+        color: "blue",
+        fontSize: "16px"
+      }}
+    >
+      Admin Page Guide
+      </a>
       <Typography variant="h4" sx={{ mb: 2 }}>
         Admin Dashboard
       </Typography>

@@ -38,6 +38,7 @@ export const randomEvents: RandomEventData[] = [
       amount: 80,
     },
   },
+
   {
     id: "squirrel",
     name: "Squirrel",
@@ -46,7 +47,7 @@ export const randomEvents: RandomEventData[] = [
     maxOccurrencesPerGame: 1,
     effect: {
       type: "damage",
-      amount: 80,
+      amount: 40,
     },
   },
   {
