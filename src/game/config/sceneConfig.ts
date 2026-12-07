@@ -37,6 +37,7 @@ export const GameSceneConfigSchema = z.object({
   scenes: z.object({
     menu: z.string(),
     gameOver: z.string(),
+    end: z.string(),
     options: z.string(),
   }),
   assetsPath: z.string(),
@@ -54,10 +55,6 @@ export const GameSceneConfigSchema = z.object({
   initialOrganismIndex: z.number(),
   secondOrganismIndex: z.number(),
   secondOrganismSpawnDelayMs: z.number(),
-  randomEventSpawnDelayMs: z.number(),
-  randomEventCheckIntervalMs: z.number(),
-  randomEventChance: z.number().min(0).max(1),
-  randomEventMaxPerGame: z.number().int().min(0),
 });
 
 export type GameSceneConfig = z.infer<typeof GameSceneConfigSchema>;
@@ -67,6 +64,7 @@ export const gameSceneConfig: GameSceneConfig = {
   scenes: {
     menu: "MenuScene",
     gameOver: "GameOverScene",
+    end: "EndScene",
     options: "OptionsScene",
   },
   assetsPath: "assets",
@@ -81,6 +79,7 @@ export const gameSceneConfig: GameSceneConfig = {
     { key: "sapota_sprite", file: "sapota.png" },
     { key: "broken_acacia_sprite", file: "brokenacacia.png" },
     { key: "broken_sapota_sprite", file: "brokensapota.png" },
+    { key: "broken_amf_sprite", file: "brokenamf.png" },
     { key: "diazotroph_sprite", file: "diazotroph.png" },
     { key: "mycorrhizahelper_sprite", file: "mycorrhizabacteria.png" },
     { key: "acaciapathogen_sprite", file: "acaciapathogen.png" },
@@ -97,10 +96,6 @@ export const gameSceneConfig: GameSceneConfig = {
   initialOrganismIndex: 0,
   secondOrganismIndex: 1,
   secondOrganismSpawnDelayMs: 3000,
-  randomEventSpawnDelayMs: 3000,
-  randomEventCheckIntervalMs: 30000,
-  randomEventChance: 0.25,
-  randomEventMaxPerGame: 4,
 };
 
 export const MenuSceneConfigSchema = OverlayBoxStyleSchema.extend({
@@ -109,6 +104,7 @@ export const MenuSceneConfigSchema = OverlayBoxStyleSchema.extend({
   closeEvent: z.string(),
   width: z.number(),
   height: z.number(),
+  title: z.string(),
   text: z.object({
     label: z.string(),
     fontFamily: z.string(),
@@ -126,8 +122,9 @@ export const menuSceneConfig: MenuSceneConfig = {
   key: "MenuScene",
   targetSceneKey: "GameScene",
   closeEvent: "menuClosed",
-  width: 400,
-  height: 200,
+  width: 600,
+  height: 300,
+  title: "",
   text: {
     label: "Start Game",
     fontFamily: "monospace",
@@ -173,7 +170,7 @@ export const tutorialSceneConfig: TutorialSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "TutorialScene",
   assetsPath: "assets",
-  images: [{ key: "close_button_sprite", file: "closebutton.png" }],
+  images: [],
   widthRatio: 0.4,
   maxWidth: 550,
   heightRatio: 0.9,
@@ -270,10 +267,7 @@ export const settingsSceneConfig: SettingsSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "SettingsScene",
   assetsPath: "assets",
-  images: [
-    { key: "close_button_sprite", file: "closebutton.png" },
-    { key: "pulsebutton_sprite", file: "pulsebutton.png" },
-  ],
+  images: [{ key: "pulsebutton_sprite", file: "pulsebutton.png" }],
   widthRatio: 0.3,
   maxWidth: 450,
   heightRatio: 0.7,
@@ -485,7 +479,7 @@ export const popupSceneConfig: PopupSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "PopupScene",
   assetsPath: "assets",
-  images: [{ key: "close_button_sprite", file: "closebutton.png" }],
+  images: [],
   widthRatio: 0.8,
   maxWidth: 1000,
   heightRatio: 0.28,
@@ -569,7 +563,7 @@ export const organismInfoSceneConfig: OrganismInfoSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "OrganismInfoScene",
   assetsPath: "assets",
-  images: [{ key: "close_button_sprite", file: "closebutton.png" }],
+  images: [],
   widthRatio: 0.4,
   maxWidth: 700,
   heightRatio: 0.28,
@@ -603,5 +597,104 @@ export const organismInfoSceneConfig: OrganismInfoSceneConfig = {
   closeButton: {
     bottomOffset: 30,
     event: "closeButtonClicked",
+  },
+};
+
+export const EndSceneConfigSchema = OverlayBoxStyleSchema.extend({
+  key: z.string(),
+  scenesToStop: z.array(z.string()),
+  restartSceneKey: z.string(),
+  width: z.number(),
+  height: z.number(),
+  titleText: z.object({
+    label: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    origin: z.number(),
+  }),
+  messageText: z.object({
+    label: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    wordWrapWidthRatio: z.number(),
+    origin: z.number(),
+  }),
+  scoreText: z.object({
+    labelPrefix: z.string(),
+    offsetY: z.number(),
+    fontFamily: z.string(),
+    fontSize: z.string(),
+    fontStyle: z.string(),
+    color: z.string().meta({ input: "color" }),
+    origin: z.number(),
+  }),
+  closeButton: z.object({
+    label: z.string(),
+    offsetX: z.number(),
+    offsetY: z.number(),
+    width: z.number(),
+  }),
+  retryButton: z.object({
+    label: z.string(),
+    offsetX: z.number(),
+    offsetY: z.number(),
+    width: z.number(),
+  }),
+});
+
+export type EndSceneConfig = z.infer<typeof EndSceneConfigSchema>;
+
+export const endSceneConfig: EndSceneConfig = {
+  ...defaultOverlayBoxStyle,
+  key: "EndScene",
+  scenesToStop: ["PopupScene", "OrganismInfoScene"],
+  restartSceneKey: "GameScene",
+  width: 500,
+  height: 280,
+  titleText: {
+    label: "Congratulations!",
+    offsetY: -85,
+    fontFamily: "monospace",
+    fontSize: "30px",
+    fontStyle: "bold",
+    color: "#ffd900",
+    origin: 0.5,
+  },
+  messageText: {
+    label: "All relationships have been discovered!",
+    offsetY: -30,
+    fontFamily: "monospace",
+    fontSize: "20px",
+    fontStyle: "",
+    color: "#ffffff",
+    wordWrapWidthRatio: 0.85,
+    origin: 0.5,
+  },
+  scoreText: {
+    labelPrefix: "Final Score: ",
+    offsetY: 20,
+    fontFamily: "monospace",
+    fontSize: "20px",
+    fontStyle: "bold",
+    color: "#ffffff",
+    origin: 0.5,
+  },
+  closeButton: {
+    label: "Go Back",
+    offsetX: -95,
+    offsetY: 85,
+    width: 150,
+  },
+  retryButton: {
+    label: "Restart Game",
+    offsetX: 95,
+    offsetY: 85,
+    width: 150,
   },
 };

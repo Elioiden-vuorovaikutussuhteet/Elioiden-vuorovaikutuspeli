@@ -1,22 +1,21 @@
 # Build stage
-FROM node:alpine AS build
+FROM node:26-slim AS build
 WORKDIR /app
+
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY . .
-
-RUN chmod -R 777 *
 RUN npm run build
 
 # Serve stage
-FROM node:alpine
+FROM node:26-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
 RUN npm install -g serve
 COPY --from=build /app/dist ./dist
-EXPOSE 4173
 
-USER 1001 
+EXPOSE 4173
+USER 1001
 CMD ["serve", "-s", "dist", "-l", "4173"]

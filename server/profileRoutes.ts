@@ -1,7 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import type { PoolClient } from "pg";
 import { z } from "zod";
 import { pool } from "./db";
-import { requireAdmin } from "./auth"; 
+import { requireAdmin } from "./auth";
+
+const IMAGE_URL_RE = /\/api\/images\/([0-9a-f-]{36})/gi;
 
 const createProfileSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/).min(1).max(64),
@@ -17,6 +21,68 @@ const updateProfileSchema = z
   .refine((data) => data.name !== undefined || data.is_active !== undefined, {
     message: "Provide name and/or is_active: true",
   });
+
+function rewriteImageUrls(
+  config: unknown,
+  idMap: Map<string, string>,
+): string {
+  return JSON.stringify(config).replace(
+    IMAGE_URL_RE,
+    (match, oldId: string) => {
+      const newId = idMap.get(oldId.toLowerCase());
+      return newId ? `/api/images/${newId}` : match;
+    },
+  );
+}
+
+async function cloneProfileData(
+  client: PoolClient,
+  sourceProfileId: string,
+  targetProfileId: string,
+): Promise<void> {
+  const { rows: images } = await client.query<{ id: string }>(
+    "SELECT id FROM profile_images WHERE profile_id = $1",
+    [sourceProfileId],
+  );
+
+  if (images.length === 0) {
+    await client.query(
+      `INSERT INTO game_configs (profile_id, domain, config)
+       SELECT $1, domain, config FROM game_configs WHERE profile_id = $2`,
+      [targetProfileId, sourceProfileId],
+    );
+    return;
+  }
+
+  const idMap = new Map<string, string>();
+  for (const { id: oldId } of images) {
+    const newId = randomUUID();
+    idMap.set(oldId.toLowerCase(), newId);
+    await client.query(
+      `INSERT INTO profile_images (id, profile_id, mime_type, data)
+       SELECT $1, $2, mime_type, data
+       FROM profile_images
+       WHERE id = $3 AND profile_id = $4`,
+      [newId, targetProfileId, oldId, sourceProfileId],
+    );
+  }
+
+  const { rows: configs } = await client.query<{
+    domain: string;
+    config: unknown;
+  }>(
+    "SELECT domain, config FROM game_configs WHERE profile_id = $1",
+    [sourceProfileId],
+  );
+
+  for (const { domain, config } of configs) {
+    await client.query(
+      `INSERT INTO game_configs (profile_id, domain, config)
+       VALUES ($1, $2, $3::jsonb)`,
+      [targetProfileId, domain, rewriteImageUrls(config, idMap)],
+    );
+  }
+}
 
 export const profileRoutes = Router();
 profileRoutes.use(requireAdmin);
@@ -45,11 +111,7 @@ profileRoutes.post("/", requireAdmin, async (req, res) => {
     );
 
     if (cloneFrom) {
-      await client.query(
-        `INSERT INTO game_configs (profile_id, domain, config)
-         SELECT $1, domain, config FROM game_configs WHERE profile_id = $2`,
-        [id, cloneFrom],
-      );
+      await cloneProfileData(client, cloneFrom, id);
     }
 
     await client.query("COMMIT");

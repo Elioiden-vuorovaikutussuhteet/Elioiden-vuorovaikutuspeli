@@ -33,12 +33,14 @@ import {
   MenuSceneConfigSchema,
   TutorialSceneConfigSchema,
   GameOverSceneConfigSchema,
+  EndSceneConfigSchema,
   PopupSceneConfigSchema,
   OrganismInfoSceneConfigSchema,
   gameSceneConfig,
   menuSceneConfig,
   tutorialSceneConfig,
   gameOverSceneConfig,
+  endSceneConfig,
   popupSceneConfig,
   organismInfoSceneConfig,
 } from "./sceneConfig";
@@ -47,7 +49,13 @@ import {
   PulseSpeedMultipliersSchema,
   pulseSpeedMultipliers,
 } from "./pulseSpeedConfig";
+import { SpawnOrderSchema, spawnOrder } from "./spawnOrderConfig";
 import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
+import {
+  RandomEventsConfigSchema,
+  randomEventsConfig,
+} from "./randomEventsConfig";
+import { SquirrelConfigSchema, squirrelConfig } from "./squirrelConfig";
 
 export const configRegistry = [
   {
@@ -95,6 +103,30 @@ export const configRegistry = [
         label: "Pulse Speed Multipliers",
         schema: PulseSpeedMultipliersSchema,
         defaults: pulseSpeedMultipliers,
+      },
+    ],
+  },
+  {
+    id: "spawnOrder",
+    label: "Spawn Order",
+    sections: [
+      {
+        id: "spawnOrder",
+        label: "Organism Spawn Order",
+        schema: SpawnOrderSchema,
+        defaults: spawnOrder,
+      },
+    ],
+  },
+  {
+    id: "randomEvents",
+    label: "Random Events",
+    sections: [
+      {
+        id: "randomEvents",
+        label: "Random Events",
+        schema: RandomEventsConfigSchema,
+        defaults: randomEventsConfig,
       },
     ],
   },
@@ -151,6 +183,12 @@ export const configRegistry = [
         defaults: gameOverSceneConfig,
       },
       {
+        id: "end",
+        label: "End Scene",
+        schema: EndSceneConfigSchema,
+        defaults: endSceneConfig,
+      },
+      {
         id: "popup",
         label: "Popup Scene",
         schema: PopupSceneConfigSchema,
@@ -167,6 +205,12 @@ export const configRegistry = [
         label: "Lightning Scene",
         schema: LightningConfigSchema,
         defaults: lightningConfig,
+      },
+      {
+        id: "squirrel",
+        label: "Squirrel Scene",
+        schema: SquirrelConfigSchema,
+        defaults: squirrelConfig,
       },
     ],
   },

@@ -1,5 +1,16 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Stack,
+  Typography,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+} from "@mui/material";
 import {
   saveConfigSection,
   deleteConfigSection,
@@ -19,6 +30,8 @@ import {
   type PopupText,
   getInteractionId,
 } from "../../game/data/popupTexts";
+import AddOrganismForm from "../AddOrganismForm";
+import { organismRegistry } from "../../game/data/organismRegistry";
 
 interface OrganismConfig {
   organisms: OrganismData[];
@@ -32,6 +45,8 @@ interface OrganismsTabProps {
   readOnly?: boolean;
   initialData: unknown;
   onDirtyChange?: (dirty: boolean) => void;
+  onOrganismsChange?: (organisms: OrganismData[]) => void;
+  onEcosystemSaved?: (ecosystem: unknown) => void;
 }
 
 function defaultOrganismConfig(): OrganismConfig {
@@ -81,6 +96,8 @@ export default function OrganismsTab({
   readOnly = false,
   initialData,
   onDirtyChange,
+  onOrganismsChange,
+  onEcosystemSaved,
 }: OrganismsTabProps) {
   const [config, setConfig] = useState(() =>
     normalizeOrganismConfig(initialData),
@@ -95,10 +112,17 @@ export default function OrganismsTab({
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
+  useEffect(() => {
+    onOrganismsChange?.(config.organisms);
+  }, [config.organisms, onOrganismsChange]);
   const { organisms, relations, popupTexts } = config;
   const activeOrganismId = organisms.some((o) => o.id === selectedId)
     ? selectedId
     : (organisms[0]?.id ?? "");
+
+  const organismSchema = organismRegistry.find(
+      (item) => item.id === "organism",
+    )!.schema;
 
   function update(updater: (prev: OrganismConfig) => OrganismConfig) {
     if (readOnly) return;
@@ -141,6 +165,14 @@ export default function OrganismsTab({
     if (!readOnly && originalId !== updated.id) setSelectedId(updated.id);
   }
 
+  function handleAddOrganism(organism: OrganismData) {
+    update((prev) => ({
+      ...prev,
+      organisms: [...prev.organisms, organism],
+    }));
+    setSelectedId(organism.id);
+  }
+
   function handleRelationChange(index: number, updated: OrganismsRelations) {
     update((prev) => {
       const prevRel = prev.relations[index];
@@ -161,6 +193,22 @@ export default function OrganismsTab({
     });
   }
 
+  function handleAddRelation(
+    relation: OrganismsRelations,
+    popupText: PopupText | null,
+  ) {
+    update((prev) => {
+      const interactionId = getInteractionId(relation.source, relation.target);
+      return {
+        ...prev,
+        relations: [...prev.relations, relation],
+        popupTexts: popupText
+          ? { ...prev.popupTexts, [interactionId]: popupText }
+          : prev.popupTexts,
+      };
+    });
+  }
+
   async function handleSave() {
     if (readOnly) return;
     setSaving(true);
@@ -173,7 +221,9 @@ export default function OrganismsTab({
         false,
       );
       if (isActive) await loadConfigsFromServer(profileId);
-      setConfig(normalizeOrganismConfig(saved));
+      const normalized = normalizeOrganismConfig(saved);
+      setConfig(normalized);
+      onEcosystemSaved?.(normalized);
       setDirty(false);
       setFeedback({
         severity: "success",
@@ -189,6 +239,39 @@ export default function OrganismsTab({
     }
   }
 
+  const [formVersion, setFormVersion] = useState(0);
+  function handleDelete(id: string) {
+    update((prev) => {
+      const isLinked = (r: OrganismsRelations) =>
+        r.source === id || r.target === id;
+
+      const nextPopupTexts = { ...prev.popupTexts };
+      for (const rel of prev.relations.filter(isLinked)) {
+        delete nextPopupTexts[getInteractionId(rel.source, rel.target)];
+      }
+
+      return {
+        organisms: prev.organisms.filter((o) => o.id !== id),
+        relations: prev.relations.filter((r) => !isLinked(r)),
+        popupTexts: nextPopupTexts,
+      };
+    });
+    setSelectedId("");
+    setFormVersion((v) => v + 1);
+  }
+
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  function handleConfirmDelete() {
+    if (!deleteConfirmId) return;
+
+    handleDelete(deleteConfirmId);
+    setDeleteConfirmId(null);
+  }
+
+  function handleCancelDelete() {
+    setDeleteConfirmId(null);
+  }
+
   async function handleReset() {
     if (readOnly) return;
     setSaving(true);
@@ -196,9 +279,11 @@ export default function OrganismsTab({
     try {
       const reset = await deleteConfigSection(profileId, "ecosystem", false);
       if (isActive) await loadConfigsFromServer(profileId);
-      const next = normalizeOrganismConfig(reset);
-      setConfig(next);
-      setSelectedId(next.organisms[0]?.id ?? "");
+      const normalized = normalizeOrganismConfig(reset);
+      setConfig(normalized);
+      onEcosystemSaved?.(normalized);
+      setFormVersion((v) => v + 1);
+      setSelectedId(normalized.organisms[0]?.id ?? "");
       setDirty(false);
       setFeedback({
         severity: "success",
@@ -212,6 +297,47 @@ export default function OrganismsTab({
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleDeleteRelation(index: number) {
+    update((prev) => {
+      const rel = prev.relations[index];
+      if (!rel) return prev;
+
+      const interactionId = getInteractionId(rel.source, rel.target);
+      const nextRelations = prev.relations.filter((_, i) => i !== index);
+
+      const stillUsed = nextRelations.some(
+        (r) => getInteractionId(r.source, r.target) === interactionId,
+      );
+      const nextPopupTexts = { ...prev.popupTexts };
+      if (!stillUsed) delete nextPopupTexts[interactionId];
+
+      return {
+        ...prev,
+        relations: nextRelations,
+        popupTexts: nextPopupTexts,
+      };
+    });
+    setFormVersion((v) => v + 1);
+  }
+
+  const [deleteRelationIndex, setDeleteRelationIndex] = useState<number | null>(
+    null,
+  );
+
+  const relationToDelete =
+    deleteRelationIndex !== null ? relations[deleteRelationIndex] : undefined;
+
+  function handleConfirmDeleteRelation() {
+    if (deleteRelationIndex === null) return;
+
+    handleDeleteRelation(deleteRelationIndex);
+    setDeleteRelationIndex(null);
+  }
+
+  function handleCancelDeleteRelation() {
+    setDeleteRelationIndex(null);
   }
 
   return (
@@ -234,6 +360,17 @@ export default function OrganismsTab({
         </select>
       </Box>
 
+      {!readOnly && (
+        <Box sx={{ mt: 2 }}>
+          <AddOrganismForm
+            profileId={profileId}
+            organisms={organisms}
+            organismSchema={organismSchema}
+            onAdd={handleAddOrganism}
+          />
+        </Box>
+      )}
+
       <Box
         ref={(el: HTMLDivElement | null) => {
           if (el) el.inert = readOnly;
@@ -241,6 +378,8 @@ export default function OrganismsTab({
         sx={readOnly ? { opacity: 0.65, pointerEvents: "none" } : undefined}
       >
         <OrganismEditor
+          profileId={profileId}
+          readOnly={readOnly}
           organisms={organisms}
           relations={relations}
           popupTexts={popupTexts}
@@ -256,6 +395,10 @@ export default function OrganismsTab({
               },
             }))
           }
+          onDeleteOrganism={(id) => setDeleteConfirmId(id)}
+          onDeleteRelation={(index) => setDeleteRelationIndex(index)}
+          onAddRelation={handleAddRelation}
+          formVersion={formVersion}
         />
       </Box>
 
@@ -288,6 +431,66 @@ export default function OrganismsTab({
           {feedback.text}
         </Alert>
       )}
+      <Dialog open={deleteConfirmId !== null} onClose={handleCancelDelete}>
+        <DialogTitle>Delete organism?</DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete this organism? This will also delete
+            all its associated relations and popup texts. This action cannot be
+            undone.
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={handleCancelDelete} color="inherit">
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDelete}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={relationToDelete !== undefined}
+        onClose={handleCancelDeleteRelation}
+      >
+        <DialogTitle>Delete relation?</DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to delete the relation{" "}
+            <strong>
+              {organisms.find((o) => o.id === relationToDelete?.source)?.name ??
+                relationToDelete?.source}
+              {" → "}
+              {organisms.find((o) => o.id === relationToDelete?.target)?.name ??
+                relationToDelete?.target}
+            </strong>
+            ? This will also delete its popup text. This action cannot be
+            undone.
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button onClick={handleCancelDeleteRelation} color="inherit">
+            Cancel
+          </Button>
+
+          <Button
+            onClick={handleConfirmDeleteRelation}
+            color="error"
+            variant="contained"
+          >
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

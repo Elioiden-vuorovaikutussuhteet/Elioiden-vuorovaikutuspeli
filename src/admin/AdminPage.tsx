@@ -22,6 +22,7 @@ import {
 import ProfileBar from "../components/admin/ProfileBar";
 import ConfigTab from "../components/admin/ConfigTab";
 import OrganismsTab from "../components/admin/OrganismsTab";
+import { type OrganismData } from "../game/data/organisms";
 
 type PendingAction = { kind: "switch"; profileId: string } | { kind: "logout" };
 
@@ -41,6 +42,8 @@ export default function AdminPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
+
+  const [organisms, setOrganisms] = useState<OrganismData[]>([]);
 
   const hasUnsavedChanges = configDirty || organismsDirty;
   const selectedProfile = profiles.find((p) => p.id === selectedProfileId);
@@ -157,6 +160,21 @@ export default function AdminPage() {
         boxSizing: "border-box",
       }}
     >
+    <a
+      href="https://github.com/Elioiden-vuorovaikutussuhteet/Elioiden-vuorovaikutuspeli/wiki/Admin-Page-Guide"
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{
+        position: "absolute",
+        top: "20px",
+        right: "20px",
+        textDecoration: "none",
+        color: "blue",
+        fontSize: "16px"
+      }}
+    >
+      Admin Page Guide
+      </a>
       <Typography variant="h4" sx={{ mb: 2 }}>
         Admin Dashboard
       </Typography>
@@ -213,6 +231,7 @@ export default function AdminPage() {
                 profileId={loadedProfile.id}
                 isActive={isActive}
                 initialData={loadedProfile.data}
+                organisms={organisms}
                 onDirtyChange={setConfigDirty}
               />
             </Box>
@@ -223,6 +242,7 @@ export default function AdminPage() {
                 isActive={isActive}
                 initialData={loadedProfile.data.ecosystem}
                 onDirtyChange={setOrganismsDirty}
+                onOrganismsChange={setOrganisms}
               />
             </Box>
           </>

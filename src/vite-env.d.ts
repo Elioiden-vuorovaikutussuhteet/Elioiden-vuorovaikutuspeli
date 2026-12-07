@@ -6,4 +6,5 @@ interface Window {
   carcassRandomEvent?: () => void;
   deleteOne?: (id: string) => void;
   lightning?: () => void;
+  squirrel?: () => void;
 }

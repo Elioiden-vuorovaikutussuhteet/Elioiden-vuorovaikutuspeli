@@ -16,6 +16,7 @@ import {
   DEFAULT_FORCE_CONFIG,
   type ForceLayoutConfig,
 } from "../config/forceConfig";
+import { spawnOrder } from "../config/spawnOrderConfig";
 
 export { DEFAULT_FORCE_CONFIG, type ForceLayoutConfig };
 
@@ -38,17 +39,11 @@ export default class ArrowManager {
   private redButton?: ArrowButtons;
   private cursorButton?: CursorButton;
 
-  private readonly defaultOrganismSpawnOrder: readonly string[] = [
-    "ants",
-    "sapota",
-    "antfootbacteria",
-    "diazotroph",
-    "mycorrhizahelper",
-    "acaciapathogen",
-    "antpathogen",
-  ];
-  public organismSpawnOrder: string[] = [...this.defaultOrganismSpawnOrder];
+  public organismSpawnOrder: string[] = [...spawnOrder.spawnOrder];
   private nextOrganismToSpawn = 0;
+  private gameCompleted = false;
+  private activePulsePromise?: Promise<void>;
+  public onGameComplete?: () => void;
 
   private knownOrganisms = new Map<string, Organism>();
   private draggableOrganisms = new WeakSet<Organism>();
@@ -141,11 +136,11 @@ export default class ArrowManager {
 
   public arrowChecker(organism: Organism): void {
     if (this.cursorMode) {
-    this.scene.scene.launch("OrganismInfoScene", {
-      organismId: organism.organismData.id,
-    });
-    return;
-  }
+      this.scene.scene.launch("OrganismInfoScene", {
+        organismId: organism.organismData.id,
+      });
+      return;
+    }
     if (this.scene.input?.activePointer?.event?.shiftKey) return;
 
     this.knownOrganisms.set(organism.organismData.id, organism);
@@ -189,7 +184,10 @@ export default class ArrowManager {
         this.scene.scene.launch("PopupScene", { textId });
         this.scoreManager.getMoney();
 
-        this.interactionManager.interactionPulse(second, first);
+        this.activePulsePromise = this.interactionManager.interactionPulse(
+          second,
+          first,
+        );
         this.recalculateLayout();
       } else {
         this.scoreManager.loseMoney();
@@ -207,13 +205,12 @@ export default class ArrowManager {
     this.onRightArrowDrawn?.();
   }
 
-  public checkProgress(): void {
-    if (!this.connectionManager.checkConnections()) return;
-
+  public spawnNextOrganism(): Organism | void {
     const nextOrganism = this.organismSpawnOrder[this.nextOrganismToSpawn];
     if (!nextOrganism) return;
 
     const position = this.getSpawnPosition(nextOrganism);
+
     const created = this.organismManager.createOrganism(
       position.x,
       position.y,
@@ -225,8 +222,26 @@ export default class ArrowManager {
       this.enableDrag(created);
     }
 
-    this.nextOrganismToSpawn += 1;
+    this.nextOrganismToSpawn++;
     this.recalculateLayout();
+
+    return created;
+  }
+
+  public checkProgress(): void {
+    if (!this.connectionManager.checkConnections()) return;
+
+    if (this.nextOrganismToSpawn >= this.organismSpawnOrder.length) {
+      if (!this.gameCompleted) {
+        this.gameCompleted = true;
+        void Promise.resolve(this.activePulsePromise).then(() => {
+          this.onGameComplete?.();
+        });
+      }
+      return;
+    }
+
+    this.spawnNextOrganism();
   }
 
   public redrawPermanentArrows(): void {
@@ -305,9 +320,12 @@ export default class ArrowManager {
 
   public removeOrganismFromSpawnOrder(organismId: string): void {
     const spawnIndex = this.organismSpawnOrder.indexOf(organismId);
-    if (spawnIndex >= this.nextOrganismToSpawn) {
-      this.organismSpawnOrder.splice(spawnIndex, 1);
+
+    if (spawnIndex === -1 || spawnIndex < this.nextOrganismToSpawn) {
+      return;
     }
+
+    this.organismSpawnOrder.splice(spawnIndex, 1);
   }
 
   public clearPreview(): void {

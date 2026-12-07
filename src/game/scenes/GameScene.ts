@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import GlowManager from "../managers/GlowManager";
 import Organism from "../entities/organism";
-import { organisms } from "../data/organisms";
 import MenuButton from "../entities/menubutton";
 import HintButton from "../entities/hintbutton";
 import CameraManager from "../managers/CameraManager";
@@ -14,7 +13,9 @@ import type { Connection } from "../types/Connection";
 import CursorManager from "../managers/CursorManager";
 import { glowConfig } from "../config/glowConfig";
 import { gameSceneConfig, type GameSceneConfig } from "../config/sceneConfig";
+import { randomEventsConfig } from "../config/randomEventsConfig";
 import RandomEventManager from "../managers/RandomEventManager";
+import { organisms } from "../data/organisms";
 
 export default class GameScene extends Phaser.Scene {
   private cameraManager!: CameraManager;
@@ -42,14 +43,32 @@ export default class GameScene extends Phaser.Scene {
     for (const image of this.config.images) {
       this.load.image(image.key, image.file);
     }
+    if (
+      !this.config.images.some((image) => image.key === "broken_amf_sprite")
+    ) {
+      this.load.image("broken_amf_sprite", "brokenamf.png");
+    }
+
+    this.load.setPath();
+    const seen = new Set<string>();
+    for (const organism of organisms) {
+      const url = organism.texture;
+      if (
+        url?.startsWith("/api/images/") &&
+        !seen.has(url) &&
+        !this.textures.exists(url)
+      ) {
+        seen.add(url);
+        this.load.image(url, url);
+      }
+    }
   }
-   
+
   create() {
     this.cameraManager = new CameraManager(this);
     this.uiCamera = this.cameraManager.getUICamera();
     this.scoreManager = new ScoreManager(this, this.config.startingMoney);
     const centerX = this.cameras.main.centerX;
-    const centerY = this.cameras.main.centerY;
 
     const interactions: Connection[] = [];
     const rightConnections: Connection[] = [];
@@ -63,7 +82,8 @@ export default class GameScene extends Phaser.Scene {
       organismMap,
       rightConnections,
       (organism) => this.arrowManager.arrowChecker(organism),
-      (organism, amount, initialHP) => this.glowManager.healthChanged(organism, amount, initialHP),
+      (organism, amount, initialHP) =>
+        this.glowManager.healthChanged(organism, amount, initialHP),
     );
     this.interactionManager = new InteractionManager(
       organismMap,
@@ -98,6 +118,7 @@ export default class GameScene extends Phaser.Scene {
           this.arrowManager,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
+          (organism) => this.setBrokenTexture(organism),
         );
       };
     }
@@ -111,13 +132,16 @@ export default class GameScene extends Phaser.Scene {
         }
 
         this.deleteOrganism(organism);
-      }
+      };
     }
     if (typeof window !== "undefined") {
-      window.lightning = ()  => {
+      window.lightning = () => {
         this.playLightningAnimation();
-      }
-        }
+      };
+      window.squirrel = () => {
+        this.playSquirrelAnimation();
+      };
+    }
 
     this.scoreManager.outOfMoney = () => {
       this.randomEventManager.stopRandomEvents();
@@ -125,16 +149,22 @@ export default class GameScene extends Phaser.Scene {
       this.scene.launch(this.config.scenes.gameOver);
     };
 
+    this.arrowManager.onGameComplete = () => {
+      this.randomEventManager.stopRandomEvents();
+      this.time.delayedCall(1000, () => {
+        this.scene.pause();
+        this.scene.launch(this.config.scenes.end, {
+          score: this.scoreManager.money,
+        });
+        this.scene.bringToTop(this.config.scenes.end);
+      });
+    };
+
     this.arrowManager.createArrowButtons(centerX, this.config.menuButton.y);
     this.cursorManager.createCursorButton(centerX, this.config.menuButton.y);
 
-    const initialOrganism = organisms[this.config.initialOrganismIndex];
-
-    this.organismManager.createOrganism(
-      centerX + initialOrganism.offsetX,
-      centerY + initialOrganism.offsetY,
-      initialOrganism.id,
-    );
+    // spawns the first organism on the spawnorder
+    this.arrowManager.spawnNextOrganism();
 
     this.scene.launch("CarcassScene", {
       gameScene: this,
@@ -177,8 +207,6 @@ export default class GameScene extends Phaser.Scene {
       }
     });
 
-    const secondOrganism = organisms[this.config.secondOrganismIndex];
-
     const hintbutton = new HintButton(
       this,
       this.scale.width - this.config.hintButton.x,
@@ -200,23 +228,20 @@ export default class GameScene extends Phaser.Scene {
     this.events.once("menuClosed", () => {
       this.scene.resume();
       this.time.delayedCall(this.config.secondOrganismSpawnDelayMs, () => {
-        console.log(secondOrganism);
-        this.organismManager.createOrganism(
-          centerX + secondOrganism.offsetX,
-          centerY + secondOrganism.offsetY,
-          secondOrganism.id,
-        );
+        // spawns the second organism
+        this.arrowManager.spawnNextOrganism();
       });
-      this.time.delayedCall(this.config.randomEventSpawnDelayMs, () => {
+      this.time.delayedCall(randomEventsConfig.spawnDelayMs, () => {
         this.randomEventManager.startRandomEvents(
           this,
           this.organismManager.getOrganisms(),
           this.arrowManager,
-          this.config.randomEventCheckIntervalMs,
-          this.config.randomEventChance,
-          this.config.randomEventMaxPerGame,
+          randomEventsConfig.checkIntervalMs,
+          randomEventsConfig.spawnChance,
+          randomEventsConfig.maxEventsPerGame,
           (organism) => this.removeOrganismWithBrokenTexture(organism),
           (lightningEffects) => this.playLightningAnimation(lightningEffects),
+          (organism) => this.setBrokenTexture(organism),
         );
       });
     });
@@ -244,10 +269,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private removeOrganismWithBrokenTexture(organism: Organism): void {
-    const brokenTexture =
-      organism.organismData.id === "acacia"
-        ? "broken_acacia_sprite"
-        : "broken_sapota_sprite";
+    const brokenTexture = this.getBrokenTexture(organism);
     const brokenOrganism = this.add.sprite(
       organism.x,
       organism.y,
@@ -260,14 +282,63 @@ export default class GameScene extends Phaser.Scene {
     this.deleteOrganism(organism);
   }
 
-  private playLightningAnimation(
-    lightningEffects?: () => void,
-  ): void {
+  private setBrokenTexture(organism: Organism): void {
+    organism.setTexture(this.getBrokenTexture(organism));
+  }
+
+  private getBrokenTexture(organism: Organism): string {
+    if (organism.organismData.id === "acacia") {
+      return "broken_acacia_sprite";
+    }
+    if (organism.organismData.id === "amf") {
+      return "broken_amf_sprite";
+    }
+    return "broken_sapota_sprite";
+  }
+
+  private playLightningAnimation(lightningEffects?: () => void): void {
     if (this.scene.isActive?.("LightningScene")) return;
 
     this.scene.pause();
     this.scene.launch("LightningScene", { lightningEffects });
     this.scene.bringToTop("LightningScene");
+  }
+
+  private playSquirrelAnimation(squirrelEffects?: () => void): void {
+    if (this.scene.isActive?.("SquirrelScene")) return;
+
+    const amf = this.organismManager.getOrganismMap().get("amf");
+    let targetX: number | undefined;
+    let targetY: number | undefined;
+    let targetRadius: number | undefined;
+
+    if (amf) {
+      const cam = this.cameras.main;
+      const zoom = cam.zoom ?? 1;
+      const viewX = cam.worldView?.x ?? cam.scrollX ?? 0;
+      const viewY = cam.worldView?.y ?? cam.scrollY ?? 0;
+      targetX = (amf.x - viewX) * zoom;
+      targetY = (amf.y - viewY) * zoom;
+      if (typeof amf.displayWidth === "number" && amf.displayWidth > 0) {
+        targetRadius = amf.displayWidth * zoom * 0.5;
+      }
+    }
+
+    const onSquirrelEat = () => {
+      if (amf) {
+        this.setBrokenTexture(amf);
+      }
+      squirrelEffects?.();
+    };
+
+    this.scene.pause();
+    this.scene.launch("SquirrelScene", {
+      squirrelEffects: onSquirrelEat,
+      targetX,
+      targetY,
+      targetRadius,
+    });
+    this.scene.bringToTop("SquirrelScene");
   }
 
   update() {

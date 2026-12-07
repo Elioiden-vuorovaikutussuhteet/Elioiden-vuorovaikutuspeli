@@ -5,8 +5,12 @@ import GameScene from "../../../src/game/scenes/GameScene";
 import Organism from "../../../src/game/entities/organism";
 import MenuButton from "../../../src/game/entities/menubutton";
 import HintButton from "../../../src/game/entities/hintbutton";
-import { gameSceneConfig, type GameSceneConfig } from "../../../src/game/config";
+import {
+  gameSceneConfig,
+  type GameSceneConfig,
+} from "../../../src/game/config";
 import { organisms } from "../../../src/game/data/organisms";
+import { spawnOrder } from "../../../src/game/config/spawnOrderConfig";
 
 const {
   MockOrganism,
@@ -45,12 +49,13 @@ const {
       changeHealth: vi.fn(),
       changeScale: vi.fn(),
       highlight: vi.fn(),
+      setTexture: vi.fn(),
       destroy: vi.fn(),
     };
   });
 
   const MockMenuButton = vi.fn(function () {
-    return { 
+    return {
       on: mockMenuButtonOn,
     };
   });
@@ -191,9 +196,9 @@ describe("GameScene", () => {
 
   it("falls back to gameSceneConfig when Phaser passes an empty settings object", () => {
     const phaserInitScene = new GameScene({} as GameSceneConfig);
-    expect((phaserInitScene as unknown as { config: GameSceneConfig }).config).toEqual(
-      gameSceneConfig,
-    );
+    expect(
+      (phaserInitScene as unknown as { config: GameSceneConfig }).config,
+    ).toEqual(gameSceneConfig);
   });
 
   it("loads all configured game assets", () => {
@@ -214,18 +219,18 @@ describe("GameScene", () => {
   it("launches the configured menu scene and spawns the initial organism", () => {
     scene.create();
 
-    const initialOrganism = organisms[gameSceneConfig.initialOrganismIndex];
-
-    expect(scene.scene.launch).toHaveBeenCalledWith(gameSceneConfig.scenes.menu);
+    expect(scene.scene.launch).toHaveBeenCalledWith(
+      gameSceneConfig.scenes.menu,
+    );
     expect(scene.scene.bringToTop).toHaveBeenCalledWith(
       gameSceneConfig.scenes.menu,
     );
 
     expect(Organism).toHaveBeenCalledWith(
       scene,
-      initialOrganism.id,
-      500 + initialOrganism.offsetX,
-      500 + initialOrganism.offsetY,
+      spawnOrder.spawnOrder[0],
+      expect.any(Number),
+      expect.any(Number),
       expect.anything(),
       expect.any(Function),
     );
@@ -234,7 +239,6 @@ describe("GameScene", () => {
   it("spawns the second organism after configured delay when menu closes", () => {
     scene.create();
 
-    const secondOrganism = organisms[gameSceneConfig.secondOrganismIndex];
     const menuClosedCallback = vi.mocked(scene.events.once).mock.calls[0][1];
 
     menuClosedCallback();
@@ -248,11 +252,11 @@ describe("GameScene", () => {
     const delayedCallback = vi.mocked(scene.time.delayedCall).mock.calls[0][1];
     delayedCallback();
 
-    expect(Organism).toHaveBeenCalledWith(
+    expect(Organism).toHaveBeenLastCalledWith(
       scene,
-      "amf", // <-- id comes second
-      expect.any(Number), // <-- x
-      expect.any(Number), // <-- y
+      spawnOrder.spawnOrder[1],
+      expect.any(Number),
+      expect.any(Number),
       expect.anything(),
       expect.any(Function),
     );
@@ -270,7 +274,9 @@ describe("GameScene", () => {
     const menuButtonCallback = vi.mocked(mockMenuButtonOn).mock.calls[0][1];
     menuButtonCallback();
 
-    expect(scene.scene.launch).toHaveBeenCalledWith(gameSceneConfig.scenes.options);
+    expect(scene.scene.launch).toHaveBeenCalledWith(
+      gameSceneConfig.scenes.options,
+    );
   });
 
   it("stops the options scene when the menu button is clicked while it is open", () => {
@@ -280,7 +286,9 @@ describe("GameScene", () => {
     const menuButtonCallback = vi.mocked(mockMenuButtonOn).mock.calls[0][1];
     menuButtonCallback();
 
-    expect(scene.scene.stop).toHaveBeenCalledWith(gameSceneConfig.scenes.options);
+    expect(scene.scene.stop).toHaveBeenCalledWith(
+      gameSceneConfig.scenes.options,
+    );
   });
 
   it("highlights a missing connection pair and deducts configured hintCost when hint button is clicked", () => {
@@ -306,9 +314,10 @@ describe("GameScene", () => {
 
     expect(acacia.highlight).toHaveBeenCalled();
     expect(amf.highlight).toHaveBeenCalled();
-    expect((scene as unknown as { scoreManager: { money: number } }).scoreManager.money).toBe(
-      gameSceneConfig.startingMoney - gameSceneConfig.hintCost,
-    );
+    expect(
+      (scene as unknown as { scoreManager: { money: number } }).scoreManager
+        .money,
+    ).toBe(gameSceneConfig.startingMoney - gameSceneConfig.hintCost);
   });
 
   it("pauses and launches gameOver scene when out of money", () => {
@@ -357,7 +366,9 @@ describe("GameScene", () => {
     expect(organismManager.getOrganismMap().has("acacia")).toBe(false);
     expect(organismManager.getOrganismMap().has("diazotroph")).toBe(false);
     expect(arrowManager.organismSpawnOrder).not.toContain("diazotroph");
-    expect(organismManager.getOrganismMap().has("ants")).toBe(true);
+    expect(organismManager.getOrganismMap().has(spawnOrder.spawnOrder[1])).toBe(
+      true,
+    );
   });
 
   it("deletes an already spawned diazotroph when acacia is deleted", () => {
@@ -383,6 +394,34 @@ describe("GameScene", () => {
   it("pauses properly on game start", () => {
     scene.create();
     expect(scene.scene.pause).toHaveBeenCalledTimes(1);
-    expect(scene.scene.launch).toHaveBeenCalledWith(gameSceneConfig.scenes.menu);
+    expect(scene.scene.launch).toHaveBeenCalledWith(
+      gameSceneConfig.scenes.menu,
+    );
+  });
+
+  it("changes AMF texture to broken_amf_sprite when the squirrel finishes eating", () => {
+    scene.create();
+
+    const menuClosedCallback = vi.mocked(scene.events.once).mock.calls[0][1];
+    menuClosedCallback();
+
+    const delayedCallback = vi.mocked(scene.time.delayedCall).mock.calls[0][1];
+    delayedCallback();
+
+    const amf = vi.mocked(Organism).mock.results[1].value;
+
+    (window as Window & { squirrel?: () => void }).squirrel?.();
+
+    const launchCalls = vi.mocked(scene.scene.launch).mock.calls;
+    const squirrelCall = launchCalls.find(
+      (call) => call[0] === "SquirrelScene",
+    );
+    expect(squirrelCall).toBeDefined();
+
+    const data = squirrelCall?.[1] as { squirrelEffects?: () => void };
+    expect(amf.setTexture).not.toHaveBeenCalled();
+
+    data.squirrelEffects?.();
+    expect(amf.setTexture).toHaveBeenCalledWith("broken_amf_sprite");
   });
 });

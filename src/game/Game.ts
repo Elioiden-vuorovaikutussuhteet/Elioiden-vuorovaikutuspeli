@@ -6,7 +6,9 @@ import OptionsScene from "./scenes/OptionsScene";
 import SettingsScene from "./scenes/SettingsScene";
 import PopupScene from "./scenes/PopupScene";
 import GameOverScene from "./scenes/GameOverScene";
+import EndScene from "./scenes/EndScene";
 import { LightningScene } from "./scenes/LightningScene";
+import { SquirrelScene } from "./scenes/SquirrelScene";
 import OrganismInfoScene from "./scenes/OrganismInfoScene";
 import CarcassScene from "./scenes/CarcassScene";
 
@@ -17,7 +19,7 @@ export function createGame(parent: HTMLElement) {
     height: window.innerHeight,
     parent,
     backgroundColor: "#f9f980",
-    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, OptionsScene, SettingsScene, LightningScene, OrganismInfoScene, CarcassScene],
+    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, EndScene, OptionsScene, SettingsScene, LightningScene, SquirrelScene, OrganismInfoScene, CarcassScene],
     scale: {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.CENTER_BOTH,
