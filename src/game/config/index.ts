@@ -6,6 +6,7 @@ export * from "./glowConfig";
 export * from "./interactionConfig";
 export * from "./lightningConfig";
 export * from "./squirrelConfig";
+export * from "./gazelleConfig";
 export * from "./loadConfigs";
 export * from "./organismConfig";
 export * from "./sceneConfig";

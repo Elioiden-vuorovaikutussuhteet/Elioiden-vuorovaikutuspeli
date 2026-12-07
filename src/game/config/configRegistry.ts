@@ -57,6 +57,7 @@ import {
 } from "./randomEventsConfig";
 import { SquirrelConfigSchema, squirrelConfig } from "./squirrelConfig";
 import { gameconfig, GameConfigSchema } from "./gameConfig";
+import { GazelleConfigSchema, gazelleConfig } from "./gazelleConfig";
 
 export const configRegistry = [
   {
@@ -224,6 +225,12 @@ export const configRegistry = [
         label: "Squirrel Scene",
         schema: SquirrelConfigSchema,
         defaults: squirrelConfig,
+      },
+      {
+        id: "gazelle",
+        label: "Gazelle Scene",
+        schema: GazelleConfigSchema,
+        defaults: gazelleConfig,
       },
     ],
   },
