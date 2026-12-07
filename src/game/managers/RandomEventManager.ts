@@ -20,6 +20,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playGazelleAnimation?: (gazelleEffects: () => void) => void,
   ): void {
     if (this.randomEventTimer) return;
     this.maxOccurrencesPerGame = maxOccurrencesPerGame;
@@ -36,6 +37,7 @@ export default class RandomEventManager {
           removeOrganism,
           playLightningAnimation,
           setBrokenTexture,
+          playGazelleAnimation,
         );
       }
     }, checkIntervalMs);
@@ -54,6 +56,7 @@ export default class RandomEventManager {
     removeOrganism?: (organism: Organism) => void,
     playLightningAnimation?: (lightningEffects: () => void) => void,
     setBrokenTexture?: (organism: Organism) => void,
+    playGazelleAnimation?: (gazelleEffects: () => void) => void,
   ): void {
     if (this.totalOccurrences >= this.maxOccurrencesPerGame) {
       this.stopRandomEvents();
@@ -130,6 +133,8 @@ export default class RandomEventManager {
 
     if (event.id === "lightningStrike" && playLightningAnimation) {
       playLightningAnimation(applyHealthChange);
+    } else if (event.id === "carcass" && playGazelleAnimation) {
+      playGazelleAnimation(applyHealthChange);
     } else {
       applyHealthChange();
     }
