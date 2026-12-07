@@ -105,7 +105,7 @@ export const gameSceneConfig: GameSceneConfig = {
   menuButton: { x: 40, y: 40 },
   hintButton: { x: 300, y: 40 },
   hud: {
-    compactBreakpoint: 700,
+    compactBreakpoint: 900,
     compactScale: 0.8,
     compactTopY: 32,
     compactEdgeX: 32,

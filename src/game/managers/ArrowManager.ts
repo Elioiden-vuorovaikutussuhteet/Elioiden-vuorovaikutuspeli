@@ -322,7 +322,7 @@ export default class ArrowManager {
 
     let x = centerX - totalW / 2;
     buttons.forEach((btn, i) => {
-      btn.setPosition(x + widths[i] / 2, y);
+      btn.setPosition?.(x + widths[i] / 2, y);
       x += widths[i] + scaledGap;
     });
   }

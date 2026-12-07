@@ -234,10 +234,10 @@ export default class GameScene extends Phaser.Scene {
       const hintOffsetX = compact ? hud.compactEdgeX : hintButton.x;
       const toolsY = compact ? height - hud.compactToolsBottomOffset : topY;
 
-      menubutton.setScale(menuBaseScale * uiScale).setPosition(menuX, topY);
-      hintbutton
-        .setScale(hintBaseScale * uiScale)
-        .setPosition(width - hintOffsetX, topY);
+      menubutton.setScale?.(menuBaseScale * uiScale);
+      menubutton.setPosition?.(menuX, topY);
+      hintbutton.setScale?.(hintBaseScale * uiScale);
+      hintbutton.setPosition?.(width - hintOffsetX, topY);
       this.arrowManager.layoutButtons(
         width / 2,
         toolsY,
