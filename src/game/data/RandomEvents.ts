@@ -1,28 +1,30 @@
-export type RandomEventEffect =
-  | {
-      type: "damage";
-      amount: number;
-    }
-  | {
-      type: "heal";
-      amount: number;
-    }
-  | {
-      type: "healAll";
-      amount: number;
-    }
-  | {
-      type: "remove";
-    };
+import { z } from "zod";
 
-export interface RandomEventData {
-  id: string;
-  name: string;
-  affectedOrganisms: string[];
-  chance: number;
-  maxOccurrencesPerGame?: number;
-  effect: RandomEventEffect;
-}
+export const RandomEventEffectSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("damage"),
+    amount: z.number().min(0),
+  }),
+  z.object({
+    type: z.literal("heal"),
+    amount: z.number().min(0),
+  }),
+  z.object({
+    type: z.literal("remove"),
+  }),
+]);
+
+export const RandomEventDataSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  affectedOrganisms: z.array(z.string().min(1)).min(1),
+  chance: z.number().min(0),
+  maxOccurrencesPerGame: z.number().int().min(0).optional(),
+  effect: RandomEventEffectSchema,
+});
+
+export type RandomEventEffect = z.infer<typeof RandomEventEffectSchema>;
+export type RandomEventData = z.infer<typeof RandomEventDataSchema>;
 
 export const randomEvents: RandomEventData[] = [
   {
@@ -36,14 +38,26 @@ export const randomEvents: RandomEventData[] = [
       amount: 80,
     },
   },
+
   {
-  id: "carcass",
-  name: "Carcass",
-  affectedOrganisms: ["amf"],
-  chance: 50,
-  effect: {
-    type: "heal",
-    amount: 40,
+    id: "squirrel",
+    name: "Squirrel",
+    affectedOrganisms: ["amf"],
+    chance: 50,
+    maxOccurrencesPerGame: 1,
+    effect: {
+      type: "damage",
+      amount: 40,
+    },
   },
-},
+  {
+    id: "carcass",
+    name: "Carcass",
+    affectedOrganisms: ["amf"],
+    chance: 50,
+    effect: {
+      type: "heal",
+      amount: 40,
+    },
+  },
 ];

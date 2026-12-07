@@ -49,13 +49,29 @@ import {
   PulseSpeedMultipliersSchema,
   pulseSpeedMultipliers,
 } from "./pulseSpeedConfig";
-import {
-  SpawnOrderSchema,
-  spawnOrder
-} from "./spawnOrderConfig"
+import { SpawnOrderSchema, spawnOrder } from "./spawnOrderConfig";
 import { LightningConfigSchema, lightningConfig } from "./lightningConfig";
+import {
+  RandomEventsConfigSchema,
+  randomEventsConfig,
+} from "./randomEventsConfig";
+import { SquirrelConfigSchema, squirrelConfig } from "./squirrelConfig";
+import { gameconfig, GameConfigSchema } from "./gameConfig";
+import { GazelleConfigSchema, gazelleConfig } from "./gazelleConfig";
 
 export const configRegistry = [
+  {
+    id: "game",
+    label: "Game",
+    sections: [
+      {
+        id: "gameConfig",
+        label: "Game Settings",
+        schema: GameConfigSchema,
+        defaults: gameconfig,
+      },
+    ],
+  },
   {
     id: "camera",
     label: "Camera",
@@ -113,6 +129,18 @@ export const configRegistry = [
         label: "Organism Spawn Order",
         schema: SpawnOrderSchema,
         defaults: spawnOrder,
+      },
+    ],
+  },
+  {
+    id: "randomEvents",
+    label: "Random Events",
+    sections: [
+      {
+        id: "randomEvents",
+        label: "Random Events",
+        schema: RandomEventsConfigSchema,
+        defaults: randomEventsConfig,
       },
     ],
   },
@@ -191,6 +219,18 @@ export const configRegistry = [
         label: "Lightning Scene",
         schema: LightningConfigSchema,
         defaults: lightningConfig,
+      },
+      {
+        id: "squirrel",
+        label: "Squirrel Scene",
+        schema: SquirrelConfigSchema,
+        defaults: squirrelConfig,
+      },
+      {
+        id: "gazelle",
+        label: "Gazelle Scene",
+        schema: GazelleConfigSchema,
+        defaults: gazelleConfig,
       },
     ],
   },

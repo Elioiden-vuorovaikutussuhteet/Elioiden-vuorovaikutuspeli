@@ -1,0 +1,53 @@
+import { z } from "zod";
+
+export const GazelleConfigSchema = z.object({
+  key: z.string(),
+  returnSceneKey: z.string(),
+  runKey: z.string(),
+  runFile: z.string(),
+  fallKey: z.string(),
+  fallFile: z.string(),
+  frameWidth: z.number().int().positive(),
+  frameHeight: z.number().int().positive(),
+  runStartFrame: z.number().int().min(0),
+  runEndFrame: z.number().int().min(0),
+  runFrameRate: z.number().positive(),
+  runRepeat: z.number().int(),
+  fallStartFrame: z.number().int().min(0),
+  fallEndFrame: z.number().int().min(0),
+  fallFrameRate: z.number().positive(),
+  fallRepeat: z.number().int(),
+  gazelleWidth: z.number().positive(),
+  gazelleDepth: z.number(),
+  runSpeed: z.number().positive(),
+  runEase: z.string(),
+  fadeDuration: z.number().min(0),
+  fadeEase: z.string(),
+});
+
+export type GazelleConfig = z.infer<typeof GazelleConfigSchema>;
+
+export const gazelleConfig: GazelleConfig = {
+  key: "GazelleScene",
+  returnSceneKey: "GameScene",
+  runKey: "gazelle_run",
+  runFile: "gazelle_run.png",
+  fallKey: "gazelle_fall",
+  fallFile: "gazelle_fall.png",
+  frameWidth: 2048,
+  frameHeight: 1536,
+  runStartFrame: 0,
+  runEndFrame: 10,
+  runFrameRate: 12,
+  runRepeat: -1,
+  fallStartFrame: 0,
+  fallEndFrame: 8,
+  fallFrameRate: 8,
+  fallRepeat: 0,
+  gazelleWidth: 500,
+  gazelleDepth: 1002,
+  runSpeed: 0.7,
+  runEase: "Linear",
+  fadeDuration: 600,
+  fadeEase: "Power2",
+};
