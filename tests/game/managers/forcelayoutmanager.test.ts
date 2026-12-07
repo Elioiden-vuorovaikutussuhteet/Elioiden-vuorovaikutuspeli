@@ -8,7 +8,7 @@ vi.mock("d3-force", () => ({
     nodes: vi.fn().mockReturnThis(),
     force: vi.fn().mockReturnThis(),
     alphaDecay: vi.fn().mockReturnThis(),
-    alpha: vi.fn().mockReturnThis(),
+    alpha: vi.fn(() => 1),
     alphaMin: vi.fn(() => 0.001),
     tick: vi.fn(),
   })),

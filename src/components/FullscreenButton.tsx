@@ -7,7 +7,8 @@ interface FullscreenButtonProps {
 
 export function FullscreenButton({ targetRef }: FullscreenButtonProps) {
   const [isFullscreen, setIsFullscreen] = useState(
-    () => typeof document !== "undefined" && Boolean(document.fullscreenElement),
+    () =>
+      typeof document !== "undefined" && Boolean(document.fullscreenElement),
   );
 
   const supported =
@@ -42,7 +43,12 @@ export function FullscreenButton({ targetRef }: FullscreenButtonProps) {
       size="small"
       onClick={toggle}
       aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-      sx={{ position: "absolute", top: 12, right: 12, zIndex: 10 }}
+      sx={{
+        position: "absolute",
+        bottom: "calc(12px + env(safe-area-inset-bottom))",
+        right: "calc(12px + env(safe-area-inset-right))",
+        zIndex: 10,
+      }}
     >
       {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
     </Button>

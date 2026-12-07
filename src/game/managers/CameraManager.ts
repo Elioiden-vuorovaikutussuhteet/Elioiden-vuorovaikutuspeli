@@ -18,13 +18,21 @@ export default class CameraManager {
     this.setupCameraDrag(this.scene.cameras.main);
   }
 
+  private getFitZoom(width: number, height: number): number {
+    return Math.min(
+      width / forceConfig.worldWidth,
+      height / forceConfig.worldHeight,
+    );
+  }
+
   private setupCameras(cameras: Phaser.Cameras.Scene2D.CameraManager) {
     const cam = cameras.main;
     const screenW = cam.width;
     const screenH = cam.height;
 
     this.updateBounds(screenW, screenH);
-    cam.centerOn(forceConfig.worldWidth / 2, forceConfig.worldHeight / 2);
+    cam.setZoom(this.getFitZoom(screenW, screenH));
+    cam.centerOn(screenW / 2, screenH / 2);
 
     this.uiCamera = cameras.add(0, 0, screenW, screenH);
     this.uiCamera.setScroll(0, 0);
@@ -32,13 +40,14 @@ export default class CameraManager {
   }
 
   private updateBounds(width: number, height: number) {
+    const fitZoom = this.getFitZoom(width, height);
     const boundW = Math.max(
-      width,
+      width / fitZoom,
       forceConfig.worldWidth,
       cameraConfig.MIN_WORLD_WIDTH,
     );
     const boundH = Math.max(
-      height,
+      height / fitZoom,
       forceConfig.worldHeight,
       cameraConfig.MIN_WORLD_HEIGHT,
     );
@@ -52,17 +61,24 @@ export default class CameraManager {
   }
 
   private setupResize() {
+    const scale = this.scene.scale;
+    if (typeof scale?.on !== "function") return;
+    
     const cam = this.scene.cameras.main;
     let prevW = cam.width;
     let prevH = cam.height;
+    let prevFit = this.getFitZoom(prevW, prevH);
 
     const onResize = (gameSize: Phaser.Structs.Size) => {
       if (gameSize.width <= 0 || gameSize.height <= 0) return;
+      const nextFit = this.getFitZoom(gameSize.width, gameSize.height);
       this.updateBounds(gameSize.width, gameSize.height);
+      cam.setZoom(cam.zoom * (nextFit / prevFit));
       cam.scrollX += (prevW - gameSize.width) / 2;
       cam.scrollY += (prevH - gameSize.height) / 2;
       prevW = gameSize.width;
       prevH = gameSize.height;
+      prevFit = nextFit;
       this.uiCamera.setSize(gameSize.width, gameSize.height);
     };
 
@@ -83,9 +99,13 @@ export default class CameraManager {
     y: number,
     targetZoom: number,
   ) {
+    const minZoom = Math.min(
+      cameraConfig.minZoom,
+      this.getFitZoom(cam.width, cam.height),
+    );
     const newZoom = Phaser.Math.Clamp(
       targetZoom,
-      cameraConfig.minZoom,
+      minZoom,
       cameraConfig.maxZoom,
     );
     if (newZoom === cam.zoom) return;
@@ -99,7 +119,12 @@ export default class CameraManager {
   private setupCameraZoom(cam: Phaser.Cameras.Scene2D.Camera) {
     this.scene.input.on(
       "wheel",
-      (pointer: Phaser.Input.Pointer, _go: unknown[], _dx: number, dy: number) => {
+      (
+        pointer: Phaser.Input.Pointer,
+        _go: unknown[],
+        _dx: number,
+        dy: number,
+      ) => {
         const factor =
           dy < 0 ? cameraConfig.zoomInFactor : cameraConfig.zoomOutFactor;
         this.zoomAt(cam, pointer.x, pointer.y, cam.zoom * factor);
