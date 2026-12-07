@@ -10,13 +10,13 @@ describe("GlowManager", () => {
   let mockTweens: Array<{
     config: Record<string, unknown>;
     stop: ReturnType<typeof vi.fn>;
-    restart: ReturnType<typeof vi.fn>;
   }>;
   let glowManager: GlowManager;
 
   const createMockGlow = (color: number) => ({
     color,
     outerStrength: 0,
+    active: true,
     setPaddingOverride: vi.fn(),
     destroy: vi.fn(),
   });
@@ -60,24 +60,22 @@ describe("GlowManager", () => {
     return organism as unknown as Organism;
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockTweens = [];
-
-    mockScene = {
+  const createMockScene = (desktop = true) =>
+    ({
+      sys: { game: { device: { os: { desktop } } } },
       tweens: {
         add: vi.fn((config: Record<string, unknown>) => {
-          const tween = {
-            config,
-            stop: vi.fn(),
-            restart: vi.fn(),
-          };
+          const tween = { config, stop: vi.fn() };
           mockTweens.push(tween);
           return tween;
         }),
       },
-    } as unknown as Phaser.Scene;
+    }) as unknown as Phaser.Scene;
 
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockTweens = [];
+    mockScene = createMockScene(true);
     glowManager = new GlowManager(mockScene, glowConfig);
   });
 
@@ -107,51 +105,69 @@ describe("GlowManager", () => {
       1,
       glowConfig.whiteGlow,
       0,
-      undefined,
-      undefined,
-      undefined,
+      0,
+      glowConfig.glowScale,
+      false,
       glowConfig.glowQuality,
+      glowConfig.glowDistance,
     );
-
     expect(organism.filters!.internal.addGlow).toHaveBeenNthCalledWith(
       2,
       glowConfig.whiteGlow,
       0,
-      undefined,
-      undefined,
-      undefined,
+      0,
+      glowConfig.glowScale,
+      false,
       glowConfig.glowQuality,
+      glowConfig.glowDistance,
     );
-
     expect(organism.filters!.internal.addGlow).toHaveBeenNthCalledWith(
       3,
       glowConfig.positiveGlow,
       0,
-      undefined,
-      undefined,
-      undefined,
+      0,
+      glowConfig.glowScale,
+      false,
       glowConfig.glowQuality,
+      glowConfig.glowDistance,
     );
 
     expect(organism.filters!.external.addGlow).not.toHaveBeenCalled();
   });
 
-  it("reuses overall glows and restarts the pulse when already glowing", () => {
+  it("caps glow quality at mobileGlowQuality on mobile devices", () => {
+    const mobileManager = new GlowManager(createMockScene(false), {
+      ...glowConfig,
+      glowQuality: 4,
+      mobileGlowQuality: 2,
+    });
+    const organism = createMockOrganism();
+
+    mobileManager.healthChanged(organism, 10, 100);
+
+    expect(organism.filters!.internal.addGlow).toHaveBeenNthCalledWith(
+      1,
+      glowConfig.whiteGlow,
+      0,
+      0,
+      glowConfig.glowScale,
+      false,
+      2,
+      glowConfig.glowDistance,
+    );
+  });
+
+  it("reuses overall and pulse glows and restarts tweens when already glowing", () => {
     const organism = createMockOrganism();
 
     glowManager.healthChanged(organism, 10, 100);
-
-    expect(organism.filters!.internal.addGlow).toHaveBeenCalledTimes(3);
-
     glowManager.healthChanged(organism, -5, 100);
 
     expect(organism.filters!.internal.addGlow).toHaveBeenCalledTimes(3);
-
     expect(mockTweens).toHaveLength(6);
 
     expect(mockTweens[0].stop).toHaveBeenCalledOnce();
     expect(mockTweens[1].stop).toHaveBeenCalledOnce();
-
     expect(mockTweens[2].stop).toHaveBeenCalledOnce();
 
     expect(mockTweens[3].stop).not.toHaveBeenCalled();
@@ -160,42 +176,58 @@ describe("GlowManager", () => {
 
     const pulseGlow = vi.mocked(organism.filters!.internal.addGlow).mock
       .results[2].value;
-
     expect(pulseGlow.color).toBe(glowConfig.negativeGlow);
+    expect(pulseGlow.active).toBe(true);
   });
 
-  it("removes pulse glows on tween completion", () => {
+  it("deactivates and reuses pulse glows on tween completion", () => {
     const organism = createMockOrganism();
 
     glowManager.healthChanged(organism, -10, 100);
 
     const pulseGlow = vi.mocked(organism.filters!.internal.addGlow).mock
       .results[2].value;
-
     const duplicatePulseGlow = vi.mocked(
       organism.duplicateContainer.filters!.internal.addGlow,
     ).mock.results[2].value;
 
-    const pulseTween = mockTweens[2];
-
-    const onComplete = pulseTween.config.onComplete as () => void;
-
-    expect(onComplete).toBeTypeOf("function");
-
+    const onComplete = mockTweens[2].config.onComplete as () => void;
     onComplete();
 
-    expect(pulseTween.stop).toHaveBeenCalledOnce();
+    expect(pulseGlow.outerStrength).toBe(0);
+    expect(duplicatePulseGlow.outerStrength).toBe(0);
+    expect(pulseGlow.active).toBe(false);
+    expect(duplicatePulseGlow.active).toBe(false);
+    expect(organism.filters!.internal.remove).not.toHaveBeenCalled();
+    expect(pulseGlow.destroy).not.toHaveBeenCalled();
 
-    expect(organism.filters!.internal.remove).toHaveBeenCalledWith(pulseGlow);
+    glowManager.healthChanged(organism, 5, 100);
 
-    expect(
-      organism.duplicateContainer.filters!.internal.remove,
-    ).toHaveBeenCalledWith(duplicatePulseGlow);
+    expect(organism.filters!.internal.addGlow).toHaveBeenCalledTimes(3);
+    expect(pulseGlow.active).toBe(true);
+    expect(duplicatePulseGlow.active).toBe(true);
+  });
 
-    expect(pulseGlow.destroy).toHaveBeenCalledOnce();
-    expect(duplicatePulseGlow.destroy).toHaveBeenCalledOnce();
+  it("deactivates overall glows once HP returns to initialHP", () => {
+    const organism = createMockOrganism();
 
-    expect(organism.filters!.internal.remove).toHaveBeenCalledTimes(1);
+    glowManager.healthChanged(organism, 10, 100);
+    glowManager.healthChanged(organism, -10, 100);
+
+    const [innerGlow, outerGlow] = vi
+      .mocked(organism.filters!.internal.addGlow)
+      .mock.results.map((r) => r.value);
+    const [dupInner, dupOuter] = vi
+      .mocked(organism.duplicateContainer.filters!.internal.addGlow)
+      .mock.results.map((r) => r.value);
+
+    (mockTweens[3].config.onComplete as () => void)();
+    (mockTweens[4].config.onComplete as () => void)();
+
+    expect(outerGlow.active).toBe(false);
+    expect(dupOuter.active).toBe(false);
+    expect(innerGlow.active).toBe(false);
+    expect(dupInner.active).toBe(false);
   });
 
   it("cleans up all active glows and tweens on destroy()", () => {
@@ -209,15 +241,12 @@ describe("GlowManager", () => {
 
     expect(first.filters!.internal.remove).toHaveBeenCalledTimes(3);
     expect(second.filters!.internal.remove).toHaveBeenCalledTimes(3);
-
     expect(
       first.duplicateContainer.filters!.internal.remove,
     ).toHaveBeenCalledTimes(3);
-
     expect(
       second.duplicateContainer.filters!.internal.remove,
     ).toHaveBeenCalledTimes(3);
-
     expect(glowManager["states"].size).toBe(0);
   });
 });

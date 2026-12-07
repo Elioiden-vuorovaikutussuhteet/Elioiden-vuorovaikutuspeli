@@ -55,10 +55,6 @@ export const GameSceneConfigSchema = z.object({
   initialOrganismIndex: z.number(),
   secondOrganismIndex: z.number(),
   secondOrganismSpawnDelayMs: z.number(),
-  randomEventSpawnDelayMs: z.number(),
-  randomEventCheckIntervalMs: z.number(),
-  randomEventChance: z.number().min(0).max(1),
-  randomEventMaxPerGame: z.number().int().min(0),
 });
 
 export type GameSceneConfig = z.infer<typeof GameSceneConfigSchema>;
@@ -83,6 +79,7 @@ export const gameSceneConfig: GameSceneConfig = {
     { key: "sapota_sprite", file: "sapota.png" },
     { key: "broken_acacia_sprite", file: "brokenacacia.png" },
     { key: "broken_sapota_sprite", file: "brokensapota.png" },
+    { key: "broken_amf_sprite", file: "brokenamf.png" },
     { key: "diazotroph_sprite", file: "diazotroph.png" },
     { key: "mycorrhizahelper_sprite", file: "mycorrhizabacteria.png" },
     { key: "acaciapathogen_sprite", file: "acaciapathogen.png" },
@@ -99,10 +96,6 @@ export const gameSceneConfig: GameSceneConfig = {
   initialOrganismIndex: 0,
   secondOrganismIndex: 1,
   secondOrganismSpawnDelayMs: 3000,
-  randomEventSpawnDelayMs: 3000,
-  randomEventCheckIntervalMs: 30000,
-  randomEventChance: 0.25,
-  randomEventMaxPerGame: 4,
 };
 
 export const MenuSceneConfigSchema = OverlayBoxStyleSchema.extend({
@@ -274,9 +267,13 @@ export const settingsSceneConfig: SettingsSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "SettingsScene",
   assetsPath: "assets",
+<<<<<<< HEAD
   images: [
     { key: "pulsebutton_sprite", file: "pulsebutton.png" },
   ],
+=======
+  images: [{ key: "pulsebutton_sprite", file: "pulsebutton.png" }],
+>>>>>>> main
   widthRatio: 0.3,
   maxWidth: 450,
   heightRatio: 0.7,

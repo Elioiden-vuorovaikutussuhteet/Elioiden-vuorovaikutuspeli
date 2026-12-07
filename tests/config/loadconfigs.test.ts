@@ -6,8 +6,10 @@ import {
 } from "../../src/game/config/loadConfigs";
 import { permanentArrowUIConfig } from "../../src/game/config/arrowConfig";
 import { cameraConfig } from "../../src/game/config/cameraConfig";
+import { randomEventsConfig } from "../../src/game/config/randomEventsConfig";
 
 describe("loadConfigs", () => {
+  const defaultRandomEvents = structuredClone(randomEventsConfig);
   const defaultPulseDuration = permanentArrowUIConfig.pulseDuration;
   const defaultScaleEpsilon = permanentArrowUIConfig.scaleEpsilon;
   const defaultMinZoom = cameraConfig.minZoom;
@@ -15,12 +17,14 @@ describe("loadConfigs", () => {
   beforeEach(() => {
     resetSectionConfig("permanentArrow");
     resetSectionConfig("camera");
+    resetSectionConfig("randomEvents");
     vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
     resetSectionConfig("permanentArrow");
     resetSectionConfig("camera");
+    resetSectionConfig("randomEvents");
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -60,6 +64,26 @@ describe("loadConfigs", () => {
       resetSectionConfig("permanentArrow");
       expect(permanentArrowUIConfig.pulseDuration).toBe(defaultPulseDuration);
       expect(permanentArrowUIConfig.scaleEpsilon).toBe(defaultScaleEpsilon);
+    });
+
+    it("applies and resets random event configuration", () => {
+      expect(
+        applySectionConfig("randomEvents", {
+          spawnDelayMs: 5000,
+          checkIntervalMs: 15000,
+          spawnChance: 0.5,
+          maxEventsPerGame: 6,
+        }),
+      ).toBe(true);
+      expect(randomEventsConfig).toEqual({
+        spawnDelayMs: 5000,
+        checkIntervalMs: 15000,
+        spawnChance: 0.5,
+        maxEventsPerGame: 6,
+      });
+
+      resetSectionConfig("randomEvents");
+      expect(randomEventsConfig).toEqual(defaultRandomEvents);
     });
 
     it("does nothing when given an unknown section ID", () => {

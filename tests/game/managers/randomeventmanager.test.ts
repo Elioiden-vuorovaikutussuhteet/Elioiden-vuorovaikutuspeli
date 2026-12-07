@@ -135,6 +135,41 @@ describe("RandomEventManager", () => {
     randomSpy.mockRestore();
   });
 
+  it("defers Carcass healing until the gazelle-effect callback", () => {
+    const manager = new RandomEventManager();
+    const target = {
+      organismData: { id: "amf" },
+    } as Organism;
+    const arrowManager = {
+      playRandomEventPulses: vi.fn(),
+    } as unknown as ArrowManager;
+    let applyGazelleEffect: (() => void) | undefined;
+    const playGazelleAnimation = vi.fn((effect: () => void) => {
+      applyGazelleEffect = effect;
+    });
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.9);
+
+    manager.triggerRandomEvent(
+      [target],
+      arrowManager,
+      undefined,
+      undefined,
+      undefined,
+      playGazelleAnimation,
+    );
+
+    expect(playGazelleAnimation).toHaveBeenCalledOnce();
+    expect(arrowManager.playRandomEventPulses).not.toHaveBeenCalled();
+
+    applyGazelleEffect?.();
+
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["amf"],
+      40,
+    );
+    randomSpy.mockRestore();
+  });
+
   it("damages exactly one tree during Lightning Strike", () => {
     const manager = new RandomEventManager();
     const acacia = {
@@ -198,6 +233,49 @@ describe("RandomEventManager", () => {
     }
 
     expect(arrowManager.playRandomEventPulses).toHaveBeenCalledTimes(4);
+    randomSpy.mockRestore();
+  });
+
+  it("defers Squirrel damage and broken texture until the squirrel-effect callback", () => {
+    const manager = new RandomEventManager();
+    const target = {
+      organismData: { id: "amf" },
+    } as Organism;
+    const arrowManager = {
+      playRandomEventPulses: vi.fn(),
+    } as unknown as ArrowManager;
+    const removeOrganism = vi.fn();
+    const playLightningAnimation = vi.fn();
+    const setBrokenTexture = vi.fn();
+    let applySquirrelEffect: (() => void) | undefined;
+    const playSquirrelAnimation = vi.fn((squirrelEffects: () => void) => {
+      applySquirrelEffect = squirrelEffects;
+    });
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+
+    manager.triggerRandomEvent(
+      [target],
+      arrowManager,
+      removeOrganism,
+      playLightningAnimation,
+      setBrokenTexture,
+      undefined,
+      playSquirrelAnimation,
+    );
+
+    expect(playSquirrelAnimation).toHaveBeenCalledOnce();
+    expect(playLightningAnimation).not.toHaveBeenCalled();
+    expect(arrowManager.playRandomEventPulses).not.toHaveBeenCalled();
+    expect(setBrokenTexture).not.toHaveBeenCalled();
+
+    applySquirrelEffect?.();
+
+    expect(arrowManager.playRandomEventPulses).toHaveBeenCalledWith(
+      ["amf"],
+      -40,
+    );
+    expect(setBrokenTexture).toHaveBeenCalledOnce();
+    expect(setBrokenTexture).toHaveBeenCalledWith(target);
     randomSpy.mockRestore();
   });
 });
