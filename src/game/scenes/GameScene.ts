@@ -141,6 +141,9 @@ export default class GameScene extends Phaser.Scene {
       window.squirrel = () => {
         this.playSquirrelAnimation();
       };
+      window.gazelle = () => {
+        this.playGazelleAnimation();
+      };
     }
 
     this.scoreManager.outOfMoney = () => {
@@ -331,6 +334,37 @@ export default class GameScene extends Phaser.Scene {
       targetRadius,
     });
     this.scene.bringToTop("SquirrelScene");
+  }
+
+  private playGazelleAnimation(gazelleEffects?: () => void): void {
+    if (this.scene.isActive?.("GazelleScene")) return;
+
+    const amf = this.organismManager.getOrganismMap().get("amf");
+    if (!amf) {
+      console.error("no amf");
+      return;
+    }
+
+    const camera = this.cameras.main;
+    const zoom = camera.zoom ?? 1;
+    const viewX = camera.worldView?.x ?? camera.scrollX ?? 0;
+    const viewY = camera.worldView?.y ?? camera.scrollY ?? 0;
+    const targetX = (amf.x - viewX) * zoom;
+    const targetY = (amf.y - viewY) * zoom;
+    const targetRadius =
+      typeof amf.displayWidth === "number" && amf.displayWidth > 0
+        ? amf.displayWidth * zoom * 0.5
+        : undefined;
+
+    this.scene.pause();
+    this.scene.launch("GazelleScene", {
+      gazelleEffects,
+      targetX,
+      targetY,
+      targetRadius,
+      returnSceneKey: this.config.key,
+    });
+    this.scene.bringToTop("GazelleScene");
   }
 
   update() {
