@@ -267,13 +267,7 @@ export const settingsSceneConfig: SettingsSceneConfig = {
   ...defaultOverlayBoxStyle,
   key: "SettingsScene",
   assetsPath: "assets",
-<<<<<<< HEAD
-  images: [
-    { key: "pulsebutton_sprite", file: "pulsebutton.png" },
-  ],
-=======
   images: [{ key: "pulsebutton_sprite", file: "pulsebutton.png" }],
->>>>>>> main
   widthRatio: 0.3,
   maxWidth: 450,
   heightRatio: 0.7,

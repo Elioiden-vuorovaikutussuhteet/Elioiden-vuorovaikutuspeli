@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawnOrder } from '../../src/game/config/spawnOrderConfig';
+import { gameSceneConfig } from '../../src/game/config/sceneConfig';
 
 type GameRuntime = {
   organismManager: {
@@ -125,9 +126,12 @@ test('spawns the first organism and the next after the configured delay', async 
     gamePaused: false,
   });
 
-  await expect.poll(async () => {
-    return getGameState(page);
-  }).toMatchObject({
-    organismIds: spawnOrder.spawnOrder.slice(0, 2),
-  });
+  await expect
+    .poll(
+      async () => getGameState(page),
+      { timeout: gameSceneConfig.secondOrganismSpawnDelayMs + 10_000 },
+    )
+    .toMatchObject({
+      organismIds: spawnOrder.spawnOrder.slice(0, 2),
+    });
 });
