@@ -12,10 +12,8 @@ import { ScoreManager } from "./ScoreManager";
 import ArrowRenderer from "./ArrowRenderer";
 import ForceLayoutManager from "./ForceLayoutManager";
 import { getInteractionId } from "../data/popupTexts";
-import {
-  forceConfig,
-  type ForceLayoutConfig,
-} from "../config/forceConfig";
+import { forceConfig, type ForceLayoutConfig } from "../config/forceConfig";
+import { gameSceneConfig } from "../config";
 import { spawnOrder } from "../config/spawnOrderConfig";
 
 export { forceConfig, type ForceLayoutConfig };
@@ -262,10 +260,12 @@ export default class ArrowManager {
     );
   }
 
+  private baseScales = new WeakMap<object, number>();
+
   public createArrowButtons(centerX: number, topY = 40): void {
     const greenButton = new ArrowButtons(
       this.scene,
-      centerX - 80,
+      centerX,
       topY,
       "greenbutton",
     );
@@ -289,6 +289,41 @@ export default class ArrowManager {
       this.setCursorMode(false);
       this.redButton?.setSelected?.(true);
       this.greenButton?.setSelected?.(false);
+    });
+
+    this.layoutButtons(centerX, topY);
+  }
+
+  public layoutButtons(
+    centerX: number,
+    y: number,
+    uiScale = 1,
+    gap = gameSceneConfig.hud.toolButtonGap,
+  ): void {
+    const buttons = [
+      this.greenButton,
+      this.redButton,
+      this.cursorButton,
+    ].filter((b): b is NonNullable<typeof b> => Boolean(b));
+
+    if (buttons.length === 0) return;
+
+    for (const btn of buttons) {
+      if (!this.baseScales.has(btn)) this.baseScales.set(btn, btn.scaleX ?? 1);
+      btn.setScale?.((this.baseScales.get(btn) ?? 1) * uiScale);
+    }
+
+    const widths = buttons.map(
+      (btn) => btn.getBounds?.().width ?? btn.displayWidth ?? 0,
+    );
+    const scaledGap = gap * uiScale;
+    const totalW =
+      widths.reduce((sum, w) => sum + w, 0) + scaledGap * (buttons.length - 1);
+
+    let x = centerX - totalW / 2;
+    buttons.forEach((btn, i) => {
+      btn.setPosition(x + widths[i] / 2, y);
+      x += widths[i] + scaledGap;
     });
   }
 
