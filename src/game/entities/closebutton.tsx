@@ -34,16 +34,6 @@ export default class CloseButton extends BaseButtonContainer {
     };
     drawBackground(config.defaultAlpha);
 
-    const border = scene.add.graphics();
-    border.lineStyle(config.borderWidth, config.borderColor, config.borderAlpha);
-    border.strokeRoundedRect(
-      -this.buttonWidth / 2,
-      -this.buttonHeight / 2,
-      this.buttonWidth,
-      this.buttonHeight,
-      this.cornerRadius,
-    );
-
     const text = scene.add
       .text(0, 0, label, {
         fontFamily: config.fontFamily,
@@ -53,16 +43,20 @@ export default class CloseButton extends BaseButtonContainer {
       })
       .setOrigin(config.textOrigin);
 
-    this.add([background, border, text]);
+    this.add([background, text]);
 
     this.on("pointerover", () => {
       drawBackground(config.hoverAlpha);
-      text.setColor(config.hoverTextColor);
     });
 
     this.on("pointerout", () => {
       drawBackground(config.defaultAlpha);
-      text.setColor(config.textColor);
+    });
+    this.on("pointerdown", () => {
+      drawBackground(config.pressedAlpha);
+    });
+    this.on("pointerup", () => {
+      drawBackground(config.hoverAlpha);
     });
   }
 }
