@@ -17,6 +17,7 @@ import {
   type ForceLayoutConfig,
 } from "../config/forceConfig";
 import { spawnOrder } from "../config/spawnOrderConfig";
+import { arrowUIConfig } from "../config/arrowConfig";
 
 export { DEFAULT_FORCE_CONFIG, type ForceLayoutConfig };
 
@@ -267,9 +268,14 @@ export default class ArrowManager {
       this.scene,
       centerX - 80,
       topY,
-      "greenbutton",
+      arrowUIConfig.positiveColor,
     );
-    const redButton = new ArrowButtons(this.scene, centerX, topY, "redbutton");
+    const redButton = new ArrowButtons(
+      this.scene,
+      centerX,
+      topY,
+      arrowUIConfig.negativeColor,
+    );
 
     this.greenButton = greenButton;
     this.redButton = redButton;
