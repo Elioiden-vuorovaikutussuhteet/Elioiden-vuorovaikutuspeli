@@ -1,11 +1,14 @@
 import { Router } from "express";
 import crypto from "crypto";
 import multer from "multer";
+import { fileTypeFromBuffer } from "file-type";
 import { pool } from "./db";
 import { requireAdmin } from "./auth";
 
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const IMAGE_URL_RE = /\/api\/images\/([0-9a-f-]{36})/gi;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -24,7 +27,9 @@ export async function pruneProfileImages(profileId: string): Promise<void> {
   const usedIds = [
     ...new Set(
       rows.flatMap((r) =>
-        Array.from(String(r.text).matchAll(IMAGE_URL_RE), (m) => m[1]),
+        Array.from(String(r.text).matchAll(IMAGE_URL_RE), (m) =>
+          m[1].toLowerCase(),
+        ),
       ),
     ),
   ];
@@ -63,16 +68,24 @@ router.post(
       return;
     }
 
+    const detected = await fileTypeFromBuffer(req.file.buffer);
+    if (!detected || !ALLOWED_TYPES.has(detected.mime)) {
+      res.status(400).json({ error: "Invalid image file content" });
+      return;
+    }
+
     const id = crypto.randomUUID();
     try {
       await pool.query(
         "INSERT INTO profile_images (id, profile_id, mime_type, data) VALUES ($1, $2, $3, $4)",
-        [id, req.params.profileId, req.file.mimetype, req.file.buffer],
+        [id, req.params.profileId, detected.mime, req.file.buffer],
       );
       res.status(201).json({ id, url: `/api/images/${id}` });
     } catch (err: unknown) {
       if ((err as { code?: string })?.code === "23503") {
-        res.status(404).json({ error: `Unknown profile: ${req.params.profileId}` });
+        res
+          .status(404)
+          .json({ error: `Unknown profile: ${req.params.profileId}` });
         return;
       }
       console.error("Failed to upload image:", err);
@@ -82,6 +95,11 @@ router.post(
 );
 
 router.get("/:id", async (req, res) => {
+  if (!UUID_RE.test(req.params.id)) {
+    res.status(404).end();
+    return;
+  }
+
   try {
     const { rows } = await pool.query(
       "SELECT mime_type, data FROM profile_images WHERE id = $1",

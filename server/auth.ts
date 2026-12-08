@@ -7,6 +7,8 @@ import {
 import bcrypt from "bcrypt";
 import { rateLimit } from "express-rate-limit";
 
+export const SESSION_COOKIE_NAME = "admin.sid";
+
 const router = Router();
 
 declare module "express-session" {
@@ -34,7 +36,11 @@ after successfully verifying the user's identity.
 
 router.post("/login", loginLimiter, async (req, res) => {
   const password = req.body?.password;
-  if (typeof password !== "string") {
+  if (
+    typeof password !== "string" ||
+    password.length === 0 ||
+    password.length > 128
+  ) {
     res.status(400).json({ error: "Invalid request" });
     return;
   }
@@ -67,7 +73,8 @@ router.post("/login", loginLimiter, async (req, res) => {
         res.json({ authenticated: true });
       });
     });
-  } catch {
+  } catch (err) {
+    console.error("Login error:", err);
     res.status(500).json({ error: "Login failed" });
   }
 });
@@ -79,7 +86,7 @@ router.post("/logout", (req, res) => {
       return;
     }
 
-    res.clearCookie("admin.sid", {
+    res.clearCookie(SESSION_COOKIE_NAME, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
@@ -90,6 +97,7 @@ router.post("/logout", (req, res) => {
 });
 
 router.get("/me", (req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({ authenticated: Boolean(req.session?.user?.isAdmin) });
 });
 

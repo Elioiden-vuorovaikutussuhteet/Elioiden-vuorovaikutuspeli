@@ -60,4 +60,22 @@ describe("deepMerge", () => {
     expect(deepMerge("old", "new")).toBe("new");
     expect(deepMerge("keep", undefined)).toBe("keep");
   });
+
+  it("ignores __proto__, constructor, and prototype keys from parsed JSON", () => {
+    const target = { safe: 1, nested: { ok: true } };
+    const payload = JSON.parse(
+      '{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"prototype":{"polluted":true},"nested":{"__proto__":{"polluted":true},"ok":false}}',
+    );
+
+    const result = deepMerge(target, payload);
+
+    expect(result).toEqual({ safe: 1, nested: { ok: false } });
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(Object.hasOwn(result, "__proto__")).toBe(false);
+    expect(Object.hasOwn(result, "constructor")).toBe(false);
+    expect(Object.hasOwn(result, "prototype")).toBe(false);
+    expect("polluted" in {}).toBe(false);
+    expect("polluted" in result).toBe(false);
+    expect("polluted" in result.nested).toBe(false);
+  });
 });
