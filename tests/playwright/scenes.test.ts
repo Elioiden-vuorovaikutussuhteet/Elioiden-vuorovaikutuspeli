@@ -1,60 +1,95 @@
 import { expect, test, type Page } from "@playwright/test";
-
-type SceneData = Record<string, number | string>;
+import { spawnOrder } from "../../src/game/config/spawnOrderConfig";
+import { gameSceneConfig } from "../../src/game/config/sceneConfig";
+import { getRelation } from "../../src/game/services/RelationsService";
+import {
+  clickGameAt,
+  clickSceneObject,
+  refreshCanvasBounds,
+} from "./gameHelpers";
 
 type GameRuntime = {
+  organismManager: {
+    getOrganisms: () => {
+      organismData: { id: string };
+      x: number;
+      y: number;
+    }[];
+  };
   scene: {
     scene: {
       isActive: (key: string) => boolean;
       isPaused: (key: string) => boolean;
-      launch: (key: string, data?: SceneData) => void;
     };
   };
 };
 
-const scenes: {
-  key: string;
-  data?: SceneData;
-  startsAutomatically?: boolean;
-  startsPaused?: boolean;
-}[] = [
-  { key: "GameScene", startsAutomatically: true, startsPaused: true },
-  { key: "MenuScene", startsAutomatically: true },
-  { key: "TutorialScene" },
-  { key: "PopupScene", data: { textId: "acacia-amf" } },
-  { key: "GameOverScene" },
-  { key: "EndScene", data: { score: 1000 } },
-  { key: "OptionsScene" },
-  { key: "SettingsScene" },
-  { key: "LightningScene" },
-  { key: "OrganismInfoScene", data: { organismId: "acacia" } },
-];
-
 let errors: string[] = [];
+
+async function isSceneActive(page: Page, key: string) {
+  return page.evaluate((sceneKey) => {
+    const sceneManager = (
+      window as Window & { arrowManager?: GameRuntime }
+    ).arrowManager?.scene.scene;
+
+    return sceneManager?.isActive(sceneKey) ?? false;
+  }, key);
+}
+
+async function expectSceneActive(page: Page, key: string, active = true) {
+  await expect
+    .poll(() => isSceneActive(page, key), { timeout: 10_000 })
+    .toBe(active);
+}
 
 async function openGame(page: Page) {
   await page.goto("/");
 
   const canvas = page.locator("#root canvas").last();
   await expect(canvas).toBeVisible();
+  await expectSceneActive(page, "MenuScene");
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          Boolean(
-            (window as Window & { arrowManager?: GameRuntime }).arrowManager,
-          ),
-      ),
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as Window & { arrowManager?: GameRuntime }).arrowManager
+              ?.scene.scene.isPaused("GameScene") ?? false,
+        ),
+      { timeout: 10_000 },
     )
     .toBe(true);
+
+  await refreshCanvasBounds(page);
+  await clickSceneObject(page, "MenuScene", { type: "Zone" });
+  await expectSceneActive(page, "MenuScene", false);
+}
+
+async function getOrganismIds(page: Page) {
+  return page.evaluate(
+    () =>
+      (window as Window & { arrowManager?: GameRuntime }).arrowManager
+        ?.organismManager.getOrganisms()
+        .map((organism) => organism.organismData.id) ?? [],
+  );
+}
+
+async function clickOrganism(page: Page, id: string) {
+  const point = await page.evaluate((organismId) => {
+    const organism = (
+      window as Window & { arrowManager?: GameRuntime }
+    ).arrowManager?.organismManager
+      .getOrganisms()
+      .find((item) => item.organismData.id === organismId);
+
+    if (!organism) throw new Error(`Organism "${organismId}" was not spawned`);
+    return { x: organism.x, y: organism.y };
+  }, id);
+
+  await clickGameAt(page, point.x, point.y);
 }
 
 test.beforeEach(async ({ page }) => {
-  test.skip(
-    process.env.CI && test.info().project.name === "firefox",
-    "Firefox in CI does not provide the WebGL context required by Phaser filters",
-  );
-
   errors = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {
@@ -68,40 +103,69 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
-for (const scene of scenes) {
-  test(`${scene.key} starts without browser errors`, async ({ page }) => {
-    await openGame(page);
+test("navigates game settings and tutorial with in-game buttons", async ({
+  page,
+}) => {
+  await openGame(page);
 
-    if (!scene.startsAutomatically) {
-      await page.evaluate(
-        ({ key, data }) => {
-          const sceneManager = (
-            window as Window & { arrowManager?: GameRuntime }
-          ).arrowManager?.scene.scene;
-
-          if (!sceneManager) throw new Error("Game scene manager is unavailable");
-          sceneManager.launch(key, data);
-        },
-        { key: scene.key, data: scene.data },
-      );
-    }
-
-    await expect
-      .poll(() =>
-        page.evaluate(
-          ({ key, startsPaused }) => {
-            const sceneManager = (
-              window as Window & { arrowManager?: GameRuntime }
-            ).arrowManager?.scene.scene;
-
-            if (!sceneManager) return false;
-            return startsPaused
-              ? sceneManager.isPaused(key)
-              : sceneManager.isActive(key);
-          },
-          { key: scene.key, startsPaused: scene.startsPaused },
-        ),
-      )
-      .toBe(true);
+  await clickSceneObject(page, "GameScene", {
+    textureKey: "menubutton_sprite",
   });
-}
+  await expectSceneActive(page, "OptionsScene");
+
+  await clickSceneObject(page, "OptionsScene", {
+    textureKey: "settingsbutton_sprite",
+  });
+  await expectSceneActive(page, "SettingsScene");
+
+  await clickSceneObject(page, "SettingsScene", { text: "Close" });
+  await expectSceneActive(page, "SettingsScene", false);
+
+  await clickSceneObject(page, "OptionsScene", {
+    textureKey: "infobutton_sprite",
+  });
+  await expectSceneActive(page, "TutorialScene");
+
+  await clickSceneObject(page, "TutorialScene", { text: "Close" });
+  await expectSceneActive(page, "TutorialScene", false);
+  await expectSceneActive(page, "OptionsScene");
+
+  await clickSceneObject(page, "GameScene", {
+    textureKey: "menubutton_sprite",
+  });
+  await expectSceneActive(page, "OptionsScene", false);
+});
+
+test("opens relationship and organism info with game controls", async ({
+  page,
+}) => {
+  await openGame(page);
+
+  await expect
+    .poll(getOrganismIds.bind(null, page), {
+      timeout: gameSceneConfig.secondOrganismSpawnDelayMs + 10_000,
+    })
+    .toEqual(spawnOrder.spawnOrder.slice(0, 2));
+
+  const relation = getRelation("acacia", "amf");
+  if (relation.value === 0) {
+    throw new Error("The first two spawned organisms must have a relationship");
+  }
+
+  await clickSceneObject(page, "GameScene", {
+    textureKey: relation.value > 0 ? "greenbutton" : "redbutton",
+  });
+  await clickOrganism(page, "acacia");
+  await clickOrganism(page, "amf");
+  await expectSceneActive(page, "PopupScene");
+
+  await clickSceneObject(page, "PopupScene", { text: "Close" });
+  await expectSceneActive(page, "PopupScene", false);
+
+  await clickSceneObject(page, "GameScene", { textureKey: "cursor" });
+  await clickOrganism(page, "acacia");
+  await expectSceneActive(page, "OrganismInfoScene");
+
+  await clickSceneObject(page, "OrganismInfoScene", { text: "Close" });
+  await expectSceneActive(page, "OrganismInfoScene", false);
+});

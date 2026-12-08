@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { spawnOrder } from '../../src/game/config/spawnOrderConfig';
 import { gameSceneConfig } from '../../src/game/config/sceneConfig';
+import {
+  clickSceneObject,
+  refreshCanvasBounds,
+} from './gameHelpers';
 
 type GameRuntime = {
   organismManager: {
@@ -34,22 +38,9 @@ async function getGameState(page: Page) {
   });
 }
 
-async function refreshCanvasBounds(page: Page) {
-  const viewport = page.viewportSize();
-  if (!viewport) throw new Error('Browser viewport size is unavailable');
-
-  await page.setViewportSize({ ...viewport, width: viewport.width - 1 });
-  await page.setViewportSize(viewport);
-}
-
 let errors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  test.skip(
-    process.env.CI && test.info().project.name === 'firefox',
-    'Firefox in CI does not provide the WebGL context required by Phaser filters',
-  );
-
   errors = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
@@ -88,12 +79,7 @@ test('pressing Start Game resumes gameplay', async ({ page }) => {
 
   await refreshCanvasBounds(page);
 
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Game canvas is not visible');
-  await page.mouse.click(
-    bounds.x + bounds.width / 2,
-    bounds.y + bounds.height / 2 + 70,
-  );
+  await clickSceneObject(page, 'MenuScene', { type: 'Zone' });
 
   await expect.poll(async () => {
     return getGameState(page);
@@ -121,13 +107,7 @@ test('spawns the first organism and the next after the configured delay', async 
 
   await refreshCanvasBounds(page);
 
-  const bounds = await canvas.boundingBox();
-  if (!bounds) throw new Error('Game canvas is not visible');
-
-  await page.mouse.click(
-    bounds.x + bounds.width / 2,
-    bounds.y + bounds.height / 2 + 70,
-  );
+  await clickSceneObject(page, 'MenuScene', { type: 'Zone' });
 
   await expect
     .poll(async () => getGameState(page), { timeout: 10_000 })
