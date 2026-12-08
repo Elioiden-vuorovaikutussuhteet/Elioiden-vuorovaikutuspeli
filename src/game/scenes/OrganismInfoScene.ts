@@ -5,6 +5,7 @@ import {
   organismInfoSceneConfig,
   type OrganismInfoSceneConfig,
 } from "../config/sceneConfig";
+import { bindOverlayResize } from "../utils/overlayResize";
 
 interface OrganismInfoData {
   organismId: string;
@@ -72,15 +73,17 @@ export default class OrganismInfoScene extends Phaser.Scene {
     }
 
     const { width, height } = this.cameras.main;
+    const margin = 16;
+    const horizontalPadding = 48;
+    const topPadding = 16;
+    const sectionGap = 6;
+    const bottomReserved = this.config.closeButton.bottomOffset + 24;
 
-    const menuHeight = Math.min(
+    const initialMenuHeight = Math.min(
       height * this.config.heightRatio,
       this.config.maxHeight,
     );
-    const centerX = width / 2;
-
-    const background = this.add.graphics();
-    const border = this.add.graphics();
+    const maxTextHeight = initialMenuHeight - topPadding - bottomReserved;
 
     const { text } = this.config;
     const fontSize = Math.max(
@@ -98,26 +101,27 @@ export default class OrganismInfoScene extends Phaser.Scene {
       })),
     ];
 
-    const topPadding = 16;
-    const sectionGap = 6;
-    const bottomReserved = this.config.closeButton.bottomOffset + 24;
-    const maxTextHeight = menuHeight - topPadding - bottomReserved;
-
-    let wrapWidth =
+    const maxAllowedWrapWidth = Math.max(
+      160,
+      width - margin * 2 - horizontalPadding,
+    );
+    let wrapWidth = Math.min(
       Math.min(width * this.config.widthRatio, this.config.maxWidth) *
-      text.wordWrapWidthRatio;
-    const maxAllowedWrapWidth = width * 0.9;
+        text.wordWrapWidthRatio,
+      maxAllowedWrapWidth,
+    );
+
+    const background = this.add.graphics();
+    const border = this.add.graphics();
 
     const textObjects = sections.map((section) => {
       const textObject = this.add
-        .text(centerX, 0, section.content, {
+        .text(width / 2, 0, section.content, {
           fontFamily: text.fontFamily,
           fontSize: `${fontSize}px`,
           fontStyle: section.style.fontStyle,
           color: section.style.color ?? text.color,
-          wordWrap: {
-            width: wrapWidth,
-          },
+          wordWrap: { width: wrapWidth },
           align: text.align,
         })
         .setOrigin(text.originX, text.originY);
@@ -143,29 +147,43 @@ export default class OrganismInfoScene extends Phaser.Scene {
       wrapWidth < maxAllowedWrapWidth
     ) {
       wrapWidth = Math.min(wrapWidth + 60, maxAllowedWrapWidth);
-      for (const textObject of textObjects) {
-        textObject.setWordWrapWidth(wrapWidth);
-      }
+      textObjects.forEach((obj) => obj.setWordWrapWidth(wrapWidth));
     }
 
     const maxContentWidth = Math.max(
       ...textObjects.map((obj) => obj.width),
       160,
     );
-    const horizontalPadding = 48;
-    const menuWidth = maxContentWidth + horizontalPadding;
+    const menuWidth = Math.min(
+      maxContentWidth + horizontalPadding,
+      width - margin * 2,
+    );
+    const menuHeight = Math.min(
+      Math.max(
+        initialMenuHeight,
+        topPadding + getTotalTextHeight() + bottomReserved,
+      ),
+      height - margin * 2,
+    );
 
-    
-    const desiredX = (width - menuWidth) / 2 + width * this.config.horizontalOffsetRatio;
-
-    const menuX = Phaser.Math.Clamp(desiredX, 0, Math.max(0, width - menuWidth));
-    const menuY = (height - menuHeight) / this.config.topOffsetDivisor;
+    const desiredX =
+      (width - menuWidth) / 2 + width * this.config.horizontalOffsetRatio;
+    const menuX = Phaser.Math.Clamp(
+      desiredX,
+      margin,
+      Math.max(margin, width - menuWidth - margin),
+    );
+    const menuY = Phaser.Math.Clamp(
+      (height - menuHeight) / this.config.topOffsetDivisor,
+      margin,
+      Math.max(margin, height - menuHeight - margin),
+    );
     const boxCenterX = menuX + menuWidth / 2;
 
     let currentOffsetY = topPadding;
     for (const textObject of textObjects) {
-    textObject.setPosition(boxCenterX, menuY + currentOffsetY);
-    currentOffsetY += textObject.height + sectionGap;
+      textObject.setPosition(boxCenterX, menuY + currentOffsetY);
+      currentOffsetY += textObject.height + sectionGap;
     }
 
     background.fillStyle(
@@ -202,5 +220,7 @@ export default class OrganismInfoScene extends Phaser.Scene {
     closeButton.on(this.config.closeButton.event, () => {
       this.scene.stop();
     });
+
+    bindOverlayResize(this, menuWidth, menuHeight, margin);
   }
 }
