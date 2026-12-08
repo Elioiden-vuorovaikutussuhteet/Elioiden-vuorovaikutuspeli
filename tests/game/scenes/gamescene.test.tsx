@@ -1,4 +1,5 @@
 import "vitest-canvas-mock";
+import Phaser from "phaser";
 import { mockDeep } from "vitest-mock-extended";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import GameScene from "../../../src/game/scenes/GameScene";
@@ -7,9 +8,11 @@ import MenuButton from "../../../src/game/entities/menubutton";
 import HintButton from "../../../src/game/entities/hintbutton";
 import {
   gameSceneConfig,
+  randomEventsConfig,
   type GameSceneConfig,
 } from "../../../src/game/config";
 import { spawnOrder } from "../../../src/game/config/spawnOrderConfig";
+import RandomEventManager from "../../../src/game/managers/RandomEventManager";
 
 const {
   MockOrganism,
@@ -246,6 +249,13 @@ describe("GameScene", () => {
     scene.time = mockPartial<typeof scene.time>({
       delayedCall: vi.fn(),
       addEvent: vi.fn(),
+    });
+
+    scene.game = mockPartial<typeof scene.game>({
+      events: mockPartial<typeof scene.game.events>({
+        on: vi.fn(),
+        off: vi.fn(),
+      }),
     });
 
     scene.add = mockDeep<typeof scene.add>({
@@ -556,5 +566,36 @@ describe("GameScene", () => {
       1280 - gameSceneConfig.hintButton.x,
       gameSceneConfig.hintButton.y,
     );
+  });
+
+  it("stops and restarts random event timer when leaving and coming back to browser", () => {
+    const startSpy = vi.spyOn(RandomEventManager.prototype, "startRandomEvents");
+    const stopSpy = vi.spyOn(RandomEventManager.prototype, "stopRandomEvents");
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    scene.create();
+
+    const hiddenBrowser = vi.mocked(scene.game.events.on).mock.calls.find(([event]) => event === Phaser.Core.Events.HIDDEN);
+    const visibleBrowser = vi.mocked(scene.game.events.on).mock.calls.find(([event]) => event === Phaser.Core.Events.VISIBLE);
+
+    const onHidden = hiddenBrowser?.[1] as () => void;
+    const onVisible = visibleBrowser?.[1] as () => void;
+
+    onVisible();
+    expect(startSpy).not.toHaveBeenCalled();
+
+    getMenuClosedCallback()();
+    const startDelay = vi.mocked(scene.time.delayedCall).mock.calls.filter(([delay]) => delay === randomEventsConfig.spawnDelayMs,).pop();
+    startDelay?.[1]();
+
+    expect(startSpy).toHaveBeenCalledOnce();
+
+    onHidden();
+    expect(stopSpy).toHaveBeenCalledOnce();
+
+    onVisible();
+    expect(startSpy).toHaveBeenCalledTimes(2);
   });
 });
