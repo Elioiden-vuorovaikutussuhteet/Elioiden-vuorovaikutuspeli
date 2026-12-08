@@ -38,24 +38,26 @@ export const randomEvents: RandomEventData[] = [
       amount: 80,
     },
   },
+
   {
-  id: "carcass",
-  name: "Carcass",
-  affectedOrganisms: ["amf"],
-  chance: 50,
-  effect: {
-    type: "heal",
-    amount: 40,
-  },
-  },
-  {
-    id: "herbivore",
-    name: "Herbivore",
+    id: "squirrel",
+    name: "Squirrel",
     affectedOrganisms: ["amf"],
     chance: 50,
+    maxOccurrencesPerGame: 1,
     effect: {
       type: "damage",
       amount: 40,
     },
-  }
+  },
+  {
+    id: "carcass",
+    name: "Carcass",
+    affectedOrganisms: ["amf"],
+    chance: 50,
+    effect: {
+      type: "heal",
+      amount: 40,
+    },
+  },
 ];

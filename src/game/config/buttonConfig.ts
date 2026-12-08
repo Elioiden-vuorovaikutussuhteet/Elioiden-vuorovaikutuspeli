@@ -58,7 +58,9 @@ export const SettingsButtonUIConfigSchema = SpriteButtonBaseSchema.extend({
   hoverTint: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
 });
 
-export type SettingsButtonUIConfig = z.infer<typeof SettingsButtonUIConfigSchema>;
+export type SettingsButtonUIConfig = z.infer<
+  typeof SettingsButtonUIConfigSchema
+>;
 
 export const settingsButtonUIConfig: SettingsButtonUIConfig = {
   texture: "settingsbutton_sprite",
@@ -99,13 +101,18 @@ export const pulseButtonUIConfig: PulseButtonUIConfig = {
   hoverAlpha: 0.6,
   defaultAlpha: 1,
   hoverTint: 0x777777,
-  activeTint: 0xFFFF00,
+  activeTint: 0xffff00,
   clickEvent: "pulseButtonClicked",
 };
 
 export const BaseButtonBoxStyleSchema = z.object({
   cornerRadius: z.number(),
-  backgroundColor: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
+  backgroundColor: z
+    .number()
+    .int()
+    .min(0)
+    .max(0xffffff)
+    .meta({ input: "color" }),
   defaultAlpha: z.number(),
   hoverAlpha: z.number(),
   borderColor: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
@@ -133,10 +140,10 @@ export const CloseButtonUIConfigSchema = BaseButtonBoxStyleSchema.extend({
   defaultLabel: z.string(),
   width: z.number(),
   height: z.number(),
-  borderWidth: z.number(),
   fontStyle: z.string(),
   hoverTextColor: z.string().meta({ input: "color" }),
   textOrigin: z.number(),
+  pressedAlpha: z.number(),
   clickEvent: z.string(),
 });
 
@@ -147,10 +154,12 @@ export const closeButtonUIConfig: CloseButtonUIConfig = {
   defaultLabel: "Close",
   width: 90,
   height: 32,
-  borderWidth: 2,
   fontStyle: "bold",
   hoverTextColor: "#cccccc",
   textOrigin: 0.5,
+  defaultAlpha: 0.2,
+  hoverAlpha: 0.4,
+  pressedAlpha: 0.8,
   clickEvent: "closeButtonClicked",
 };
 

@@ -14,3 +14,4 @@ export * from "./scoreConfig";
 export * from "./pulseSpeedConfig";
 export * from "./randomEventsConfig";
 export * from "./spawnOrderConfig";
+export * from "./gameConfig";

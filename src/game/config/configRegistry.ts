@@ -56,9 +56,22 @@ import {
   randomEventsConfig,
 } from "./randomEventsConfig";
 import { SquirrelConfigSchema, squirrelConfig } from "./squirrelConfig";
+import { gameconfig, GameConfigSchema } from "./gameConfig";
 import { GazelleConfigSchema, gazelleConfig } from "./gazelleConfig";
 
 export const configRegistry = [
+  {
+    id: "game",
+    label: "Game",
+    sections: [
+      {
+        id: "gameConfig",
+        label: "Game Settings",
+        schema: GameConfigSchema,
+        defaults: gameconfig,
+      },
+    ],
+  },
   {
     id: "camera",
     label: "Camera",
