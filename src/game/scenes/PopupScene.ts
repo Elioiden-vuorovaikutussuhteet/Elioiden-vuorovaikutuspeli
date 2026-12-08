@@ -43,7 +43,10 @@ export default class PopupScene extends Phaser.Scene {
     const border = this.add.graphics();
 
     const { text } = this.config;
-    const fontSize = Math.min(width * text.fontSizeRatio, text.maxFontSize);
+    const fontSize = Math.max(
+      text.minFontSize,
+      Math.min(width * text.fontSizeRatio, text.maxFontSize),
+    );
 
     const topPadding = 18;
     const sectionGap = 10;

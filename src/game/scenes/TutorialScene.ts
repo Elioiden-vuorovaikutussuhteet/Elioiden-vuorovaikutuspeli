@@ -65,9 +65,12 @@ export default class TutorialScene extends Phaser.Scene {
     const background = this.add.graphics();
     const border = this.add.graphics();
 
-    const initialFontSize = Math.min(
-      initW * this.config.text.fontSizeRatio,
-      this.config.text.maxFontSize,
+    const initialFontSize = Math.max(
+      this.config.text.minFontSize,
+      Math.min(
+        initW * this.config.text.fontSizeRatio,
+        this.config.text.maxFontSize,
+      ),
     );
 
     const tutorialText = this.add
@@ -129,9 +132,12 @@ export default class TutorialScene extends Phaser.Scene {
         this.config.cornerRadius,
       );
 
-      const fontSize = Math.min(
-        width * this.config.text.fontSizeRatio,
-        this.config.text.maxFontSize,
+      const fontSize = Math.max(
+        this.config.text.minFontSize,
+        Math.min(
+          width * this.config.text.fontSizeRatio,
+          this.config.text.maxFontSize,
+        ),
       );
       tutorialText.setFontSize?.(`${fontSize}px`);
       tutorialText.setWordWrapWidth?.(

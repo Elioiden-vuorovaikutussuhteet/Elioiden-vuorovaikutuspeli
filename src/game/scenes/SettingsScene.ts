@@ -88,9 +88,12 @@ export default class SettingsScene extends Phaser.Scene {
       this.config.cornerRadius,
     );
 
-    const fontSize = Math.min(
-      width * this.config.text.fontSizeRatio,
-      this.config.text.maxFontSize,
+    const fontSize = Math.max(
+      this.config.text.minFontSize,
+      Math.min(
+        width * this.config.text.fontSizeRatio,
+        this.config.text.maxFontSize,
+      ),
     );
 
     this.add
@@ -136,9 +139,9 @@ export default class SettingsScene extends Phaser.Scene {
     };
 
     const slotWidth = menuWidth / 3;
-    const labelFontSize = Math.min(
-      width * labelText.fontSizeRatio,
-      labelText.maxFontSize,
+    const labelFontSize = Math.max(
+      labelText.minFontSize,
+      Math.min(width * labelText.fontSizeRatio, labelText.maxFontSize),
     );
 
     (Object.keys(buttons) as PulseSpeed[]).forEach((speed) => {
@@ -177,7 +180,10 @@ export default class SettingsScene extends Phaser.Scene {
 
     if (typeof document !== "undefined" && document.fullscreenEnabled) {
       const fs = this.config.fullscreenButton;
-      const fsFontSize = Math.min(width * fs.fontSizeRatio, fs.maxFontSize);
+      const fsFontSize = Math.max(
+        fs.minFontSize,
+        Math.min(width * fs.fontSizeRatio, fs.maxFontSize),
+      );
       const getLabel = () =>
         document.fullscreenElement ? fs.exitLabel : fs.enterLabel;
 
