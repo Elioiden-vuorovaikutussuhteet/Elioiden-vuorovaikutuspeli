@@ -5,6 +5,7 @@ import {
   optionsSceneConfig,
   type OptionsSceneConfig,
 } from "../config/sceneConfig";
+import { bindOverlayResize } from "../utils/overlayResize";
 
 export default class OptionsScene extends Phaser.Scene {
   private config: OptionsSceneConfig;
@@ -98,5 +99,7 @@ export default class OptionsScene extends Phaser.Scene {
       this.scene.stop(this.config.scenes.tutorial);
       this.scene.stop(this.config.scenes.settings);
     });
+
+    bindOverlayResize(this, this.config.maxWidth, this.config.maxHeight);
   }
 }

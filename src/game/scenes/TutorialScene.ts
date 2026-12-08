@@ -5,6 +5,7 @@ import {
   tutorialSceneConfig,
   type TutorialSceneConfig,
 } from "../config/sceneConfig";
+import { bindOverlayResize } from "../utils/overlayResize";
 
 export default class TutorialScene extends Phaser.Scene {
   private config: TutorialSceneConfig;
@@ -114,5 +115,7 @@ export default class TutorialScene extends Phaser.Scene {
     closeButton.on(this.config.closeButton.event, () => {
       this.scene.stop();
     });
+
+    bindOverlayResize(this, this.config.maxWidth, this.config.maxHeight);
   }
 }

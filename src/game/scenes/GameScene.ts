@@ -98,7 +98,7 @@ export default class GameScene extends Phaser.Scene {
       rightConnections,
       interactions,
     );
-    //undefined is needed for forceConfig
+
     this.arrowManager = new ArrowManager(
       this,
       this.uiCamera,
