@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { Pool } from "pg";
 
 /* Resolves the PostgreSQL connection string, falling back to local dev credentials only in development. */
@@ -14,19 +15,35 @@ function getConnectionString(): string {
   return url;
 }
 
-/* Ensures the connection works with ssl in possu while working without it in local development. */
+/* Configures SSL from sslmode: allows unverified TLS for `require` (e.g. Possu), enforces CA checks for `verify-*`. */
 const url = new URL(getConnectionString());
-const useSsl = /^(require|verify-ca|verify-full)$/i.test(
-  url.searchParams.get("sslmode") ?? "",
-);
+const sslMode = (url.searchParams.get("sslmode") ?? "").toLowerCase();
+const useSsl = /^(require|verify-ca|verify-full)$/.test(sslMode);
 if (useSsl) {
   url.searchParams.delete("sslmode");
 }
 
+const caPath = process.env.PGSSLROOTCERT;
+const sslConfig = useSsl
+  ? {
+      rejectUnauthorized: sslMode !== "require",
+      ...(caPath ? { ca: fs.readFileSync(caPath, "utf8") } : {}),
+    }
+  : false;
+
 /* Shared PostgreSQL connection pool for database queries. */
 export const pool = new Pool({
   connectionString: url.toString(),
-  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  ssl: sslConfig,
+  max: 10,
+  connectionTimeoutMillis: 5_000,
+  idleTimeoutMillis: 30_000,
+  statement_timeout: 15_000,
+  query_timeout: 15_000,
+});
+
+pool.on("error", (err) => {
+  console.error("Unexpected idle PostgreSQL client error:", err);
 });
 
 /* Ensures profiles and game_configs exist and migrates single-profile game_configs in place. */

@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockQuery, PoolMock } = vi.hoisted(() => {
+const { mockQuery, mockOn, PoolMock } = vi.hoisted(() => {
   const mockQuery = vi.fn();
+  const mockOn = vi.fn();
   const PoolMock = vi.fn(function () {
-    return { query: mockQuery };
+    return { query: mockQuery, on: mockOn };
   });
-  return { mockQuery, PoolMock };
+  return { mockQuery, mockOn, PoolMock };
 });
 
 vi.mock("pg", () => ({
@@ -17,6 +18,7 @@ describe("db", () => {
     vi.resetModules();
     PoolMock.mockClear();
     mockQuery.mockReset();
+    mockOn.mockReset();
   });
 
   afterEach(() => {
@@ -39,11 +41,14 @@ describe("db", () => {
 
       await import("../../server/db");
 
-      expect(PoolMock).toHaveBeenCalledWith({
-        connectionString:
-          "postgresql://eliopeli:devpassword@localhost:5432/eliopeli",
-        ssl: false,
-      });
+      expect(PoolMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          connectionString:
+            "postgresql://eliopeli:devpassword@localhost:5432/eliopeli",
+          ssl: false,
+        }),
+      );
+      expect(mockOn).toHaveBeenCalledWith("error", expect.any(Function));
     });
 
     it("disables SSL for local non-SSL connection strings", async () => {
@@ -53,10 +58,12 @@ describe("db", () => {
 
       await import("../../server/db");
 
-      expect(PoolMock).toHaveBeenCalledWith({
-        connectionString,
-        ssl: false,
-      });
+      expect(PoolMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          connectionString,
+          ssl: false,
+        }),
+      );
     });
 
     it("enables SSL and strips sslmode when sslmode=require is set", async () => {
@@ -66,10 +73,27 @@ describe("db", () => {
 
       await import("../../server/db");
 
-      expect(PoolMock).toHaveBeenCalledWith({
-        connectionString: base,
-        ssl: { rejectUnauthorized: false },
-      });
+      expect(PoolMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          connectionString: base,
+          ssl: { rejectUnauthorized: false },
+        }),
+      );
+    });
+
+    it("enforces certificate verification when sslmode=verify-full is set", async () => {
+      const base =
+        "postgresql://eliopeli_staging:secret@possu-test.it.helsinki.fi:5432/eliopeli_staging";
+      vi.stubEnv("DATABASE_URL", `${base}?sslmode=verify-full`);
+
+      await import("../../server/db");
+
+      expect(PoolMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          connectionString: base,
+          ssl: { rejectUnauthorized: true },
+        }),
+      );
     });
   });
 
