@@ -3,6 +3,7 @@ import {
   gameOverSceneConfig,
   type GameOverSceneConfig,
 } from "../config/sceneConfig";
+import { bindOverlayResize } from "../utils/overlayResize";
 
 export default class GameOverScene extends Phaser.Scene {
   private config: GameOverSceneConfig;
@@ -68,5 +69,7 @@ export default class GameOverScene extends Phaser.Scene {
       }
       this.scene.start(this.config.restartSceneKey);
     });
+
+    bindOverlayResize(this, this.config.width, this.config.height);
   }
 }

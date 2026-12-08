@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createGame } from "../game/Game";
 
 export function PhaserGame() {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,12 +17,16 @@ export function PhaserGame() {
 
   return (
     <div
-      ref={containerRef}
+      ref={wrapperRef}
       style={{
+        position: "relative",
         width: "100%",
         height: "100%",
         overflow: "hidden",
+        touchAction: "none",
       }}
-    />
+    >
+      <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+    </div>
   );
 }

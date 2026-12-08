@@ -357,7 +357,7 @@ describe("GameScene", () => {
     expect(ArrowButtons).toHaveBeenNthCalledWith(
       1,
       scene,
-      420,
+      500,
       40,
       "greenbutton",
     );
