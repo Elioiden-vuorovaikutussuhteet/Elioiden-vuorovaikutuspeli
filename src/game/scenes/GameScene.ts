@@ -29,6 +29,7 @@ export default class GameScene extends Phaser.Scene {
   private scoreManager!: ScoreManager;
   private cursorManager!: CursorManager;
   private randomEventManager = new RandomEventManager();
+  private randomEventsOn = false;
   private config: GameSceneConfig;
 
   constructor(config?: GameSceneConfig) {
@@ -149,12 +150,14 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.scoreManager.outOfMoney = () => {
+      this.randomEventsOn = false;
       this.randomEventManager.stopRandomEvents();
       this.scene.pause();
       this.scene.launch(this.config.scenes.gameOver);
     };
 
     this.arrowManager.onGameComplete = () => {
+      this.randomEventsOn = false;
       this.randomEventManager.stopRandomEvents();
       this.time.delayedCall(1000, () => {
         this.scene.pause();
@@ -292,7 +295,40 @@ export default class GameScene extends Phaser.Scene {
         this.arrowManager.spawnNextOrganism();
       });
       this.time.delayedCall(randomEventsConfig.spawnDelayMs, () => {
-        this.randomEventManager.startRandomEvents(
+        this.randomEventsOn = true;
+
+        if (typeof document == "undefined" || !document.hidden) {
+          this.startRandomEventTimer();
+        }
+      });
+    });
+
+    const onHidden = () => {
+      this.randomEventManager.stopRandomEvents();
+    };
+
+    const onVisible = () => {
+      if (this.randomEventsOn) {
+        this.startRandomEventTimer();
+      }
+    };
+
+    this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
+    this.game.events.on(Phaser.Core.Events.VISIBLE, onVisible);
+
+    const cleanup = () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, onHidden);
+      this.game.events.off(Phaser.Core.Events.VISIBLE, onVisible);
+      this.randomEventsOn = false;
+      this.randomEventManager.stopRandomEvents();
+    };
+
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup);
+  }
+
+  private startRandomEventTimer(): void {
+    this.randomEventManager.startRandomEvents(
           this,
           this.organismManager.getOrganisms(),
           this.arrowManager,
@@ -305,8 +341,6 @@ export default class GameScene extends Phaser.Scene {
           (gazelleEffects) => this.playGazelleAnimation(gazelleEffects),
           (squirrelEffects) => this.playSquirrelAnimation(squirrelEffects),
         );
-      });
-    });
   }
 
   public deleteOrganism(organism: Organism): void {

@@ -195,6 +195,13 @@ describe("GameScene", () => {
       once: vi.fn(),
     });
 
+    scene.game = mockPartial<typeof scene.game>({
+      events: mockPartial<typeof scene.game.events>({
+        on: vi.fn(),
+        off: vi.fn(),
+      }),
+    });
+
     scene.time = mockPartial<typeof scene.time>({
       delayedCall: vi.fn(),
     });
