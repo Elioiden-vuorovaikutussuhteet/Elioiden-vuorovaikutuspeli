@@ -154,9 +154,14 @@ test("opens relationship and organism info with game controls", async ({
     throw new Error("The first two spawned organisms must have a relationship");
   }
 
-  await clickSceneObject(page, "GameScene", {
-    textureKey: relation.value > 0 ? "greenbutton" : "redbutton",
-  });
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("Browser viewport size is unavailable");
+
+  await clickGameAt(
+    page,
+    viewport.width / 2 + (relation.value > 0 ? -80 : 0),
+    gameSceneConfig.menuButton.y,
+  );
   await clickOrganism(page, "acacia");
   await clickOrganism(page, "amf");
   await expectSceneActive(page, "PopupScene");
