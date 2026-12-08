@@ -6,6 +6,7 @@ import {
   clickGameAt,
   clickSceneObject,
   refreshCanvasBounds,
+  routeCISafeArrowButtonTextures,
 } from "./gameHelpers";
 
 type GameRuntime = {
@@ -97,6 +98,7 @@ test.beforeEach(async ({ page }) => {
   });
 
   await page.route("**/api/configs", (route) => route.fulfill({ json: {} }));
+  await routeCISafeArrowButtonTextures(page);
 });
 
 test.afterEach(() => {

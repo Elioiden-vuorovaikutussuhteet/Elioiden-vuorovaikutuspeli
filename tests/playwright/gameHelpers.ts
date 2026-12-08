@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { Page } from "@playwright/test";
 
 type GameObjectRuntime = {
@@ -20,6 +21,24 @@ export type SceneObjectSelector =
   | { type: string }
   | { textureKey: string }
   | { text: string };
+
+export async function routeCISafeArrowButtonTextures(page: Page) {
+  if (!process.env.CI) return;
+
+  // Keep CI focused on button input behavior; local runs still load the original images.
+  const fallbackImage = resolve(
+    process.cwd(),
+    "public",
+    "assets",
+    "menubutton.png",
+  );
+
+  for (const texture of ["greenbutton", "redbutton"]) {
+    await page.route(`**/assets/${texture}.png`, (route) =>
+      route.fulfill({ path: fallbackImage }),
+    );
+  }
+}
 
 export async function clickGameAt(page: Page, x: number, y: number) {
   const canvas = page.locator("#root canvas").last();
