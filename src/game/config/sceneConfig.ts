@@ -253,6 +253,20 @@ export const SettingsSceneConfigSchema = OverlayBoxStyleSchema.extend({
     bottomOffset: z.number(),
     event: z.string(),
   }),
+  fullscreenButton: z.object({
+    topOffsetRatio: z.number(),
+    enterLabel: z.string(),
+    exitLabel: z.string(),
+    paddingX: z.number().nonnegative(),
+    paddingY: z.number().nonnegative(),
+    fontFamily: z.string(),
+    fontSizeRatio: z.number().positive(),
+    maxFontSize: z.number().positive(),
+    fontStyle: z.string(),
+    color: z.string(),
+    backgroundColor: z.string(),
+    hoverBackgroundColor: z.string(),
+  }),
   pulseButtons: z.object({
     speeds: z.object({
       slow: z.number(),
@@ -312,6 +326,20 @@ export const settingsSceneConfig: SettingsSceneConfig = {
   closeButton: {
     bottomOffset: 50,
     event: "closeButtonClicked",
+  },
+  fullscreenButton: {
+    topOffsetRatio: 0.68,
+    enterLabel: "Fullscreen",
+    exitLabel: "Exit Fullscreen",
+    paddingX: 16,
+    paddingY: 8,
+    fontFamily: "Arial",
+    fontSizeRatio: 0.025,
+    maxFontSize: 20,
+    fontStyle: "bold",
+    color: "#ffffff",
+    backgroundColor: "#2e7d32",
+    hoverBackgroundColor: "#388e3c",
   },
   pulseButtons: {
     speeds: {

@@ -174,5 +174,49 @@ export default class SettingsScene extends Phaser.Scene {
     });
 
     select(getPulseSpeed());
+
+    if (typeof document !== "undefined" && document.fullscreenEnabled) {
+      const fs = this.config.fullscreenButton;
+      const fsFontSize = Math.min(width * fs.fontSizeRatio, fs.maxFontSize);
+      const getLabel = () =>
+        document.fullscreenElement ? fs.exitLabel : fs.enterLabel;
+
+      const fsButton = this.add
+        .text(
+          menuX + menuWidth / 2,
+          menuY + menuHeight * fs.topOffsetRatio,
+          getLabel(),
+          {
+            fontFamily: fs.fontFamily,
+            fontSize: `${fsFontSize}px`,
+            fontStyle: fs.fontStyle,
+            color: fs.color,
+            backgroundColor: fs.backgroundColor,
+            padding: { x: fs.paddingX, y: fs.paddingY },
+          },
+        )
+        .setOrigin(0.5);
+
+      fsButton.setInteractive?.({ useHandCursor: true });
+      fsButton.on?.("pointerover", () =>
+        fsButton.setBackgroundColor?.(fs.hoverBackgroundColor),
+      );
+      fsButton.on?.("pointerout", () =>
+        fsButton.setBackgroundColor?.(fs.backgroundColor),
+      );
+      fsButton.on?.("pointerup", () => {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        } else {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+      });
+
+      const syncLabel = () => fsButton.setText(getLabel());
+      document.addEventListener("fullscreenchange", syncLabel);
+      this.events?.once?.("shutdown", () => {
+        document.removeEventListener("fullscreenchange", syncLabel);
+      });
+    }
   }
 }

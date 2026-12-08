@@ -5,7 +5,6 @@ import {
   optionsSceneConfig,
   type OptionsSceneConfig,
 } from "../config/sceneConfig";
-import { bindOverlayResize } from "../utils/overlayResize";
 
 export default class OptionsScene extends Phaser.Scene {
   private config: OptionsSceneConfig;
@@ -25,55 +24,34 @@ export default class OptionsScene extends Phaser.Scene {
   }
 
   create() {
-    const { width, height } = this.cameras.main;
+    const getBox = (width: number, height: number) => {
+      const menuWidth = Math.min(
+        width * this.config.widthRatio,
+        this.config.maxWidth,
+      );
+      const menuHeight = Math.min(
+        height * this.config.heightRatio,
+        this.config.maxHeight,
+      );
+      return {
+        menuWidth,
+        menuHeight,
+        menuX: (width * this.config.leftMarginRatio) / 2,
+        menuY: (height - menuHeight) / this.config.topOffsetDivisor,
+      };
+    };
 
-    const menuWidth = Math.min(
-      width * this.config.widthRatio,
-      this.config.maxWidth,
-    );
-    const menuHeight = Math.min(
-      height * this.config.heightRatio,
-      this.config.maxHeight,
-    );
-
-    const leftMargin = width * this.config.leftMarginRatio;
-    const menuX = leftMargin / 2;
-    const menuY = (height - menuHeight) / this.config.topOffsetDivisor;
+    const initW = this.scale?.width ?? this.cameras.main.width;
+    const initH = this.scale?.height ?? this.cameras.main.height;
+    const initial = getBox(initW, initH);
 
     const background = this.add.graphics();
-    background.fillStyle(
-      this.config.backgroundColor,
-      this.config.backgroundAlpha,
-    );
-    background.fillRoundedRect(
-      menuX,
-      menuY,
-      menuWidth,
-      menuHeight,
-      this.config.cornerRadius,
-    );
-
     const border = this.add.graphics();
-    border.lineStyle(
-      this.config.borderWidth,
-      this.config.borderColor,
-      this.config.borderAlpha,
-    );
-    border.strokeRoundedRect(
-      menuX,
-      menuY,
-      menuWidth,
-      menuHeight,
-      this.config.cornerRadius,
-    );
-    
-    const infoLeftMargin = this.config.infoButton.leftOffset
-    const infoBottomOffset = this.config.infoButton.bottomOffset
 
     const infoButton = new InfoButton(
       this,
-      menuX + infoLeftMargin,
-      menuY + infoBottomOffset,
+      initial.menuX + this.config.infoButton.leftOffset,
+      initial.menuY + this.config.infoButton.bottomOffset,
     );
 
     infoButton.on("infoButtonClicked", () => {
@@ -81,13 +59,10 @@ export default class OptionsScene extends Phaser.Scene {
       this.scene.launch(this.config.scenes.tutorial);
     });
 
-    const settingsLeftMargin = this.config.settingsButton.leftOffset
-    const settingsBottomOffset = this.config.settingsButton.bottomOffset
-
     const settingsButton = new SettingsButton(
       this,
-      menuX + settingsLeftMargin,
-      menuY + settingsBottomOffset,
+      initial.menuX + this.config.settingsButton.leftOffset,
+      initial.menuY + this.config.settingsButton.bottomOffset,
     );
 
     settingsButton.on("pointerdown", () => {
@@ -95,11 +70,60 @@ export default class OptionsScene extends Phaser.Scene {
       this.scene.launch(this.config.scenes.settings);
     });
 
+    const layout = (width: number, height: number) => {
+      if (!(width > 0 && height > 0)) return;
+      const { menuX, menuY, menuWidth, menuHeight } = getBox(width, height);
+
+      background.clear?.();
+      background.fillStyle(
+        this.config.backgroundColor,
+        this.config.backgroundAlpha,
+      );
+      background.fillRoundedRect(
+        menuX,
+        menuY,
+        menuWidth,
+        menuHeight,
+        this.config.cornerRadius,
+      );
+
+      border.clear?.();
+      border.lineStyle(
+        this.config.borderWidth,
+        this.config.borderColor,
+        this.config.borderAlpha,
+      );
+      border.strokeRoundedRect(
+        menuX,
+        menuY,
+        menuWidth,
+        menuHeight,
+        this.config.cornerRadius,
+      );
+
+      infoButton.setPosition?.(
+        menuX + this.config.infoButton.leftOffset,
+        menuY + this.config.infoButton.bottomOffset,
+      );
+      settingsButton.setPosition?.(
+        menuX + this.config.settingsButton.leftOffset,
+        menuY + this.config.settingsButton.bottomOffset,
+      );
+    };
+
+    layout(initW, initH);
+
+    const onResize = ({ width, height }: Phaser.Structs.Size) =>
+      layout(width, height);
+
+    if (typeof this.scale?.on === "function") {
+      this.scale.on("resize", onResize);
+    }
+
     this.events.once("shutdown", () => {
+      this.scale?.off?.("resize", onResize);
       this.scene.stop(this.config.scenes.tutorial);
       this.scene.stop(this.config.scenes.settings);
     });
-
-    bindOverlayResize(this, this.config.maxWidth, this.config.maxHeight);
   }
 }

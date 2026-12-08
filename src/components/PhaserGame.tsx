@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { createGame } from "../game/Game";
-import { FullscreenButton } from "./FullscreenButton";
 
 export function PhaserGame() {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -28,7 +27,6 @@ export function PhaserGame() {
       }}
     >
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
-      <FullscreenButton targetRef={wrapperRef} />
     </div>
   );
 }
