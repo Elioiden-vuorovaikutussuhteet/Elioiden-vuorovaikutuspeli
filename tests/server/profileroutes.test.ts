@@ -133,6 +133,7 @@ describe("profileRoutes", () => {
     mockClient.query
       .mockResolvedValueOnce({}) // BEGIN
       .mockResolvedValueOnce({ rows: [created] }) // INSERT profiles
+      .mockResolvedValueOnce({ rowCount: 1 }) // verify cloneFrom exists
       .mockResolvedValueOnce({ rows: [] }) // SELECT profile_images (none)
       .mockResolvedValueOnce({}) // INSERT cloned game_configs
       .mockResolvedValueOnce({}); // COMMIT
@@ -178,6 +179,7 @@ describe("profileRoutes", () => {
     mockClient.query
       .mockResolvedValueOnce({}) // BEGIN
       .mockResolvedValueOnce({ rows: [created] }) // INSERT profiles
+      .mockResolvedValueOnce({ rowCount: 1 }) // verify cloneFrom exists
       .mockResolvedValueOnce({ rows: [{ id: oldId1 }, { id: oldId2 }] }) // SELECT profile_images
       .mockResolvedValueOnce({}) // INSERT profile_images #1
       .mockResolvedValueOnce({}) // INSERT profile_images #2
@@ -229,6 +231,40 @@ describe("profileRoutes", () => {
     expect(mockClient.release).toHaveBeenCalledTimes(1);
   });
 
+  it("POST /api/profiles rolls back and returns 404 when cloneFrom does not exist", async () => {
+    mockClient.query
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: "bio-1",
+            name: "Bio 1",
+            is_active: false,
+            created_at: "2026-12-03",
+          },
+        ],
+      }) // INSERT profiles
+      .mockResolvedValueOnce({ rowCount: 0 }) // cloneFrom missing
+      .mockResolvedValueOnce({}); // ROLLBACK
+
+    const res = await fetch(`${baseUrl}/api/profiles`, {
+      method: "POST",
+      headers: JSON_ADMIN,
+      body: JSON.stringify({
+        id: "bio-1",
+        name: "Bio 1",
+        cloneFrom: "missing",
+      }),
+    });
+
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({
+      error: "Unknown source profile: missing",
+    });
+    expect(mockClient.query).toHaveBeenCalledWith("ROLLBACK");
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+  });
+
   it("POST /api/profiles rolls back and returns 409 on duplicate ID", async () => {
     mockClient.query
       .mockResolvedValueOnce({}) // BEGIN
@@ -273,6 +309,41 @@ describe("profileRoutes", () => {
     expect(mockClient.release).toHaveBeenCalledTimes(1);
   });
 
+  it("PATCH /api/profiles/default rejects renaming the default profile with 403", async () => {
+    const res = await fetch(`${baseUrl}/api/profiles/default`, {
+      method: "PATCH",
+      headers: JSON_ADMIN,
+      body: JSON.stringify({ name: "Renamed" }),
+    });
+
+    expect(res.status).toBe(403);
+    expect(mockConnect).not.toHaveBeenCalled();
+  });
+
+  it("PATCH /api/profiles/default still allows activating the default profile", async () => {
+    const updated = {
+      id: "default",
+      name: "Default",
+      is_active: true,
+      created_at: "2026-11-22",
+    };
+    mockClient.query
+      .mockResolvedValueOnce({}) // BEGIN
+      .mockResolvedValueOnce({}) // deactivate previous
+      .mockResolvedValueOnce({ rows: [updated] }) // activate default
+      .mockResolvedValueOnce({}); // COMMIT
+
+    const res = await fetch(`${baseUrl}/api/profiles/default`, {
+      method: "PATCH",
+      headers: JSON_ADMIN,
+      body: JSON.stringify({ is_active: true }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(updated);
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+  });
+
   it("PATCH /api/profiles/:id rolls back and returns 404 when profile is missing", async () => {
     mockClient.query
       .mockResolvedValueOnce({}) // BEGIN
@@ -311,10 +382,23 @@ describe("profileRoutes", () => {
     expect(res.status).toBe(400);
   });
 
+  it("DELETE /api/profiles/:id rejects with 400 if profile becomes active before delete completes", async () => {
+    mockQuery
+      .mockResolvedValueOnce({ rows: [{ is_active: false }] })
+      .mockResolvedValueOnce({ rowCount: 0 });
+
+    const res = await fetch(`${baseUrl}/api/profiles/bio-1`, {
+      method: "DELETE",
+      headers: ADMIN,
+    });
+
+    expect(res.status).toBe(400);
+  });
+
   it("DELETE /api/profiles/:id deletes an inactive non-default profile", async () => {
     mockQuery
       .mockResolvedValueOnce({ rows: [{ is_active: false }] })
-      .mockResolvedValueOnce({});
+      .mockResolvedValueOnce({ rowCount: 1 });
 
     const res = await fetch(`${baseUrl}/api/profiles/bio-1`, {
       method: "DELETE",
@@ -323,7 +407,7 @@ describe("profileRoutes", () => {
 
     expect(res.status).toBe(204);
     expect(mockQuery).toHaveBeenLastCalledWith(
-      "DELETE FROM profiles WHERE id = $1",
+      "DELETE FROM profiles WHERE id = $1 AND is_active = false",
       ["bio-1"],
     );
   });

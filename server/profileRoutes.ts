@@ -94,10 +94,12 @@ profileRoutes.get("/", async (_req, res) => {
   res.json(rows);
 });
 
-profileRoutes.post("/", requireAdmin, async (req, res) => {
+profileRoutes.post("/", async (req, res) => {
   const parsed = createProfileSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid profile" });
+    res
+      .status(400)
+      .json({ error: parsed.error.issues[0]?.message ?? "Invalid profile" });
     return;
   }
 
@@ -111,14 +113,23 @@ profileRoutes.post("/", requireAdmin, async (req, res) => {
     );
 
     if (cloneFrom) {
+      const { rowCount } = await client.query(
+        "SELECT 1 FROM profiles WHERE id = $1",
+        [cloneFrom],
+      );
+      if (rowCount === 0) {
+        await client.query("ROLLBACK");
+        res.status(404).json({ error: `Unknown source profile: ${cloneFrom}` });
+        return;
+      }
       await cloneProfileData(client, cloneFrom, id);
     }
 
     await client.query("COMMIT");
     res.status(201).json(rows[0]);
   } catch (err: unknown) {
-    await client.query("ROLLBACK");
-    if ((err as { code?: string }).code === "23505") {
+    await client.query("ROLLBACK").catch(() => {});
+    if ((err as { code?: string })?.code === "23505") {
       res.status(409).json({ error: "Profile ID already exists." });
       return;
     }
@@ -128,21 +139,29 @@ profileRoutes.post("/", requireAdmin, async (req, res) => {
   }
 });
 
-profileRoutes.patch("/:profileId", requireAdmin, async (req, res) => {
+profileRoutes.patch("/:profileId", async (req, res) => {
   const parsed = updateProfileSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid update" });
+    res
+      .status(400)
+      .json({ error: parsed.error.issues[0]?.message ?? "Invalid update" });
     return;
   }
 
   const { profileId } = req.params;
   const { name, is_active } = parsed.data;
-  const client = await pool.connect();
+  if (profileId === "default" && name !== undefined) {
+    res.status(403).json({ error: "Cannot rename the default profile." });
+    return;
+  }
 
+  const client = await pool.connect();
   try {
     await client.query("BEGIN");
     if (is_active) {
-      await client.query("UPDATE profiles SET is_active = false WHERE is_active = true");
+      await client.query(
+        "UPDATE profiles SET is_active = false WHERE is_active = true",
+      );
     }
 
     const { rows } = await client.query(
@@ -163,14 +182,14 @@ profileRoutes.patch("/:profileId", requireAdmin, async (req, res) => {
     await client.query("COMMIT");
     res.json(rows[0]);
   } catch (err) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => {});
     throw err;
   } finally {
     client.release();
   }
 });
 
-profileRoutes.delete("/:profileId", requireAdmin, async (req, res) => {
+profileRoutes.delete("/:profileId", async (req, res) => {
   const { profileId } = req.params;
   if (profileId === "default") {
     res.status(400).json({ error: "Cannot delete the default profile." });
@@ -190,6 +209,13 @@ profileRoutes.delete("/:profileId", requireAdmin, async (req, res) => {
     return;
   }
 
-  await pool.query("DELETE FROM profiles WHERE id = $1", [profileId]);
+  const { rowCount } = await pool.query(
+    "DELETE FROM profiles WHERE id = $1 AND is_active = false",
+    [profileId],
+  );
+  if (rowCount === 0) {
+    res.status(400).json({ error: "Cannot delete the active profile." });
+    return;
+  }
   res.sendStatus(204);
 });

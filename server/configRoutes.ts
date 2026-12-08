@@ -165,6 +165,11 @@ router.put<{ profileId: string; domain: string }>(
       return;
     }
 
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      res.status(400).json({ error: "Invalid configuration payload" });
+      return;
+    }
+
     const parsed = entry.schema.safeParse(buildCandidate(entry, req.body));
     if (!parsed.success) {
       res.status(400).json({
@@ -188,7 +193,9 @@ router.put<{ profileId: string; domain: string }>(
       );
 
       if (domain === "ecosystem") {
-        await pruneProfileImages(profileId);
+        await pruneProfileImages(profileId).catch((pruneErr) =>
+          console.error(`Failed to prune images [${profileId}]:`, pruneErr),
+        );
       }
 
       res.json({
@@ -238,7 +245,9 @@ router.delete<{ profileId: string; domain: string }>(
       );
 
       if (domain === "ecosystem") {
-        await pruneProfileImages(profileId);
+        await pruneProfileImages(profileId).catch((pruneErr) =>
+          console.error(`Failed to prune images [${profileId}]:`, pruneErr),
+        );
       }
 
       res.json({ profileId, domain, config: entry.defaults, reset: true });

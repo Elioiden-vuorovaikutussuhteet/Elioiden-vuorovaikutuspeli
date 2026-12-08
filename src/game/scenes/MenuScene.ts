@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { menuSceneConfig, type MenuSceneConfig } from "../config/sceneConfig";
+import { bindOverlayResize } from "../utils/overlayResize";
 
 export default class MenuScene extends Phaser.Scene {
   private config: MenuSceneConfig;
@@ -81,5 +82,7 @@ export default class MenuScene extends Phaser.Scene {
         .get(this.config.targetSceneKey)
         .events.emit(this.config.closeEvent);
     });
+
+    bindOverlayResize(this, this.config.width, this.config.height);
   }
 }

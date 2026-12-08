@@ -9,7 +9,6 @@ import {
   gameSceneConfig,
   type GameSceneConfig,
 } from "../../../src/game/config";
-import { organisms } from "../../../src/game/data/organisms";
 import { spawnOrder } from "../../../src/game/config/spawnOrderConfig";
 
 const {
@@ -28,6 +27,53 @@ const {
   const mockArrowButtonsOn = vi.fn();
   const mockCursorButtonOn = vi.fn();
 
+  const createMockButton = (
+    on: ReturnType<typeof vi.fn>,
+    x = 0,
+    y = 0,
+  ) => {
+    const btn = {
+      x,
+      y,
+      scaleX: 1,
+      scaleY: 1,
+      displayWidth: 48,
+      on,
+      setSelected: vi.fn(),
+      setScale: vi.fn(),
+      setPosition: vi.fn(),
+      getBounds: vi.fn(),
+    };
+
+    btn.setScale.mockImplementation((sx: number, sy = sx) => {
+      btn.scaleX = sx;
+      btn.scaleY = sy;
+      btn.displayWidth = 48 * sx;
+      return btn;
+    });
+
+    btn.setPosition.mockImplementation((nextX: number, nextY: number) => {
+      btn.x = nextX;
+      btn.y = nextY;
+      return btn;
+    });
+
+    btn.getBounds.mockImplementation(() => {
+      const halfW = btn.displayWidth / 2;
+      const halfH = (48 * btn.scaleY) / 2;
+      return {
+        left: btn.x - halfW,
+        right: btn.x + halfW,
+        top: btn.y - halfH,
+        bottom: btn.y + halfH,
+        width: btn.displayWidth,
+        height: halfH * 2,
+      };
+    });
+
+    return btn;
+  };
+
   const MockOrganism = vi.fn(function (
     _scene: GameScene,
     id = "acacia",
@@ -36,7 +82,7 @@ const {
   ) {
     return {
       organismData: {
-        id: id,
+        id,
         name: id,
         texture: `${id}_sprite`,
         default_scale: 1,
@@ -54,28 +100,20 @@ const {
     };
   });
 
-  const MockMenuButton = vi.fn(function () {
-    return {
-      on: mockMenuButtonOn,
-    };
+  const MockMenuButton = vi.fn(function (_scene: unknown, x = 0, y = 0) {
+    return createMockButton(mockMenuButtonOn, x, y);
   });
 
-  const MockHintButton = vi.fn(function () {
-    return {
-      on: mockHintButtonOn,
-    };
+  const MockHintButton = vi.fn(function (_scene: unknown, x = 0, y = 0) {
+    return createMockButton(mockHintButtonOn, x, y);
   });
 
-  const MockArrowButtons = vi.fn(function () {
-    return {
-      on: mockArrowButtonsOn,
-    };
+  const MockArrowButtons = vi.fn(function (_scene: unknown, x = 0, y = 0) {
+    return createMockButton(mockArrowButtonsOn, x, y);
   });
 
-  const MockCursorButton = vi.fn(function () {
-    return {
-      on: mockCursorButtonOn,
-    };
+  const MockCursorButton = vi.fn(function (_scene: unknown, x = 0, y = 0) {
+    return createMockButton(mockCursorButtonOn, x, y);
   });
 
   return {
@@ -119,25 +157,68 @@ const mockPartial = <T,>(value: Partial<T>): T => value as T;
 
 describe("GameScene", () => {
   let scene: GameScene;
+  let scaleListeners: Map<string, Array<(...args: unknown[]) => void>>;
+
+  const triggerResize = (width: number, height: number) => {
+    (scene.scale as unknown as { width: number; height: number }).width = width;
+    (scene.scale as unknown as { width: number; height: number }).height = height;
+    scene.cameras.main.width = width;
+    scene.cameras.main.height = height;
+    for (const cb of scaleListeners.get("resize") ?? []) {
+      cb({ width, height });
+    }
+  };
+
+  const getMenuClosedCallback = () => {
+    const call = vi
+      .mocked(scene.events.once)
+      .mock.calls.find(([event]) => event !== "shutdown" && event !== "destroy");
+    expect(call).toBeDefined();
+    return call![1] as () => void;
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
+    scaleListeners = new Map();
 
     scene = new GameScene();
 
     scene.scale = {
       width: 800,
       height: 600,
-    } as Phaser.Scale.ScaleManager;
+      on: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+        scaleListeners.set(event, [...(scaleListeners.get(event) ?? []), cb]);
+      }),
+      off: vi.fn((event: string, cb?: (...args: unknown[]) => void) => {
+        if (!cb) {
+          scaleListeners.delete(event);
+          return;
+        }
+        scaleListeners.set(
+          event,
+          (scaleListeners.get(event) ?? []).filter((fn) => fn !== cb),
+        );
+      }),
+    } as unknown as Phaser.Scale.ScaleManager;
 
     scene.cameras = mockDeep<typeof scene.cameras>({
       main: {
+        width: 800,
+        height: 600,
         centerX: 500,
         centerY: 500,
+        scrollX: 0,
+        scrollY: 0,
+        zoom: 1,
+        setBounds: vi.fn(),
+        setZoom: vi.fn(),
+        centerOn: vi.fn(),
+        ignore: vi.fn(),
       },
       add: vi.fn().mockReturnValue({
         setScroll: vi.fn(),
         setZoom: vi.fn(),
+        setSize: vi.fn(),
         ignore: vi.fn(),
       }),
     });
@@ -159,6 +240,7 @@ describe("GameScene", () => {
 
     scene.events = mockPartial<typeof scene.events>({
       once: vi.fn(),
+      off: vi.fn(),
     });
 
     scene.time = mockPartial<typeof scene.time>({
@@ -185,10 +267,32 @@ describe("GameScene", () => {
         destroy: vi.fn(),
       }),
 
+      image: vi.fn().mockReturnValue({
+        x: 0,
+        y: 0,
+        width: 24,
+        height: 24,
+        displayWidth: 24,
+        displayHeight: 24,
+        setOrigin: vi.fn(),
+        setScale: vi.fn(),
+        setPosition: vi.fn(),
+        setX: vi.fn(),
+        setY: vi.fn(),
+      }),
+
       text: vi.fn().mockReturnValue({
+        x: 0,
+        y: 0,
+        width: 40,
+        height: 20,
+        displayWidth: 40,
+        displayHeight: 20,
         setText: vi.fn(),
         setOrigin: vi.fn(),
         setDepth: vi.fn(),
+        setScale: vi.fn(),
+        setPosition: vi.fn(),
         destroy: vi.fn(),
       }),
     });
@@ -239,9 +343,7 @@ describe("GameScene", () => {
   it("spawns the second organism after configured delay when menu closes", () => {
     scene.create();
 
-    const menuClosedCallback = vi.mocked(scene.events.once).mock.calls[0][1];
-
-    menuClosedCallback();
+    getMenuClosedCallback()();
 
     expect(scene.scene.resume).toHaveBeenCalledOnce();
     expect(scene.time.delayedCall).toHaveBeenCalledWith(
@@ -294,8 +396,7 @@ describe("GameScene", () => {
   it("highlights a missing connection pair and deducts configured hintCost when hint button is clicked", () => {
     scene.create();
 
-    const menuClosedCallback = vi.mocked(scene.events.once).mock.calls[0][1];
-    menuClosedCallback();
+    getMenuClosedCallback()();
 
     const delayedCallback = vi.mocked(scene.time.delayedCall).mock.calls[0][1];
     delayedCallback();
@@ -402,8 +503,7 @@ describe("GameScene", () => {
   it("changes AMF texture to broken_amf_sprite when the squirrel finishes eating", () => {
     scene.create();
 
-    const menuClosedCallback = vi.mocked(scene.events.once).mock.calls[0][1];
-    menuClosedCallback();
+    getMenuClosedCallback()();
 
     const delayedCallback = vi.mocked(scene.time.delayedCall).mock.calls[0][1];
     delayedCallback();
@@ -423,5 +523,38 @@ describe("GameScene", () => {
 
     data.squirrelEffects?.();
     expect(amf.setTexture).toHaveBeenCalledWith("broken_amf_sprite");
+  });
+
+  it("applies compact HUD layout below breakpoint and restores desktop layout on resize", () => {
+    (scene.scale as unknown as { width: number; height: number }).width = 390;
+    (scene.scale as unknown as { width: number; height: number }).height = 844;
+    scene.cameras.main.width = 390;
+    scene.cameras.main.height = 844;
+
+    scene.create();
+
+    const menuBtn = vi.mocked(MockMenuButton).mock.results[0].value;
+    const hintBtn = vi.mocked(MockHintButton).mock.results[0].value;
+    const { hud } = gameSceneConfig;
+
+    expect(menuBtn.setPosition).toHaveBeenLastCalledWith(
+      hud.compactEdgeX,
+      hud.compactTopY,
+    );
+    expect(hintBtn.setPosition).toHaveBeenLastCalledWith(
+      390 - hud.compactEdgeX,
+      hud.compactTopY,
+    );
+
+    triggerResize(1280, 720);
+
+    expect(menuBtn.setPosition).toHaveBeenLastCalledWith(
+      gameSceneConfig.menuButton.x,
+      gameSceneConfig.menuButton.y,
+    );
+    expect(hintBtn.setPosition).toHaveBeenLastCalledWith(
+      1280 - gameSceneConfig.hintButton.x,
+      gameSceneConfig.hintButton.y,
+    );
   });
 });

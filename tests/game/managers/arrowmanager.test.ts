@@ -3,6 +3,7 @@ import { mockDeep } from "vitest-mock-extended";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import GameScene from "../../../src/game/scenes/GameScene";
 import Organism from "../../../src/game/entities/organism";
+import { arrowUIConfig } from "../../../src/game/config/arrowConfig";
 import ArrowButtons from "../../../src/game/entities/arrowbuttons";
 import type CursorButton from "../../../src/game/entities/cursorbutton";
 import { getRelation } from "../../../src/game/services/RelationsService";
@@ -357,9 +358,9 @@ describe("GameScene", () => {
     expect(ArrowButtons).toHaveBeenNthCalledWith(
       1,
       scene,
-      420,
+      500,
       40,
-      "greenbutton",
+      arrowUIConfig.positiveColor,
     );
 
     expect(ArrowButtons).toHaveBeenNthCalledWith(
@@ -367,7 +368,7 @@ describe("GameScene", () => {
       scene,
       500,
       40,
-      "redbutton",
+      arrowUIConfig.negativeColor,
     );
   });
 });
