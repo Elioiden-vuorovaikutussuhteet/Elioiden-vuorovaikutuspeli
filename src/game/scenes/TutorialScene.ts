@@ -34,10 +34,8 @@ export default class TutorialScene extends Phaser.Scene {
       const minTopY = optionsY + optionsHeight + 20;
       const bottomMargin = 20;
 
-      const menuWidth = Math.min(
-        width * this.config.widthRatio,
-        this.config.maxWidth,
-      );
+      const sideMargin = 20;
+      const menuWidth = Math.min(this.config.maxWidth, width - sideMargin * 2);
       const menuHeight = Math.max(
         0,
         Math.min(
