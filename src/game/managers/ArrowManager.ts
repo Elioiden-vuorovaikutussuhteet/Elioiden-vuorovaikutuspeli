@@ -319,9 +319,10 @@ export default class ArrowManager {
       btn.setScale?.((this.baseScales.get(btn) ?? 1) * uiScale);
     }
 
-    const widths = buttons.map(
-      (btn) => btn.getBounds?.().width ?? btn.displayWidth ?? 0,
-    );
+    const widths = buttons.map((btn) => {
+      const boundsWidth = btn.getBounds?.().width ?? 0;
+      return boundsWidth > 0 ? boundsWidth : (btn.displayWidth ?? 0);
+    });
     const scaledGap = gap * uiScale;
     const totalW =
       widths.reduce((sum, w) => sum + w, 0) + scaledGap * (buttons.length - 1);
