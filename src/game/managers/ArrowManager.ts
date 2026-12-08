@@ -15,6 +15,7 @@ import { getInteractionId } from "../data/popupTexts";
 import { forceConfig, type ForceLayoutConfig } from "../config/forceConfig";
 import { gameSceneConfig } from "../config";
 import { spawnOrder } from "../config/spawnOrderConfig";
+import { arrowUIConfig } from "../config/arrowConfig";
 
 export { forceConfig, type ForceLayoutConfig };
 
@@ -267,9 +268,14 @@ export default class ArrowManager {
       this.scene,
       centerX,
       topY,
-      "greenbutton",
+      arrowUIConfig.positiveColor,
     );
-    const redButton = new ArrowButtons(this.scene, centerX, topY, "redbutton");
+    const redButton = new ArrowButtons(
+      this.scene,
+      centerX,
+      topY,
+      arrowUIConfig.negativeColor,
+    );
 
     this.greenButton = greenButton;
     this.redButton = redButton;

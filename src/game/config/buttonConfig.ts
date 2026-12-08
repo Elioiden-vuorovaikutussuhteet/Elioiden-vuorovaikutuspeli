@@ -21,20 +21,6 @@ export const SpriteButtonBaseSchema = z.object({
   clickEvent: z.string(),
 });
 
-export const ArrowButtonUIConfigSchema = SpriteButtonBaseSchema.extend({
-  selectedAlpha: z.number(),
-});
-
-export type ArrowButtonUIConfig = z.infer<typeof ArrowButtonUIConfigSchema>;
-
-export const arrowButtonUIConfig: ArrowButtonUIConfig = {
-  scale: 0.1,
-  hoverAlpha: 0.8,
-  selectedAlpha: 0.8,
-  defaultAlpha: 1,
-  clickEvent: "arrowButtonClicked",
-};
-
 export const CursorButtonUIConfigSchema = SpriteButtonBaseSchema.extend({
   hoverTint: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
   selectedTint: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
@@ -204,4 +190,25 @@ export const hintButtonUIConfig: HintButtonUIConfig = {
   fallbackTextWidth: 72,
   fallbackCoinWidth: 19,
   clickEvent: "hintButtonClicked",
+};
+
+export const ArrowButtonUIConfigSchema = BaseButtonBoxStyleSchema.extend({
+  width: z.number(),
+  height: z.number(),
+  borderWidth: z.number(),
+  selectedAlpha: z.number(),
+  arrowColor: z.number().int().min(0).max(0xffffff).meta({ input: "color" }),
+  clickEvent: z.string(),
+});
+
+export type ArrowButtonUIConfig = z.infer<typeof ArrowButtonUIConfigSchema>;
+
+export const arrowButtonUIConfig: ArrowButtonUIConfig = {
+  ...defaultButtonBoxStyle,
+  width: 56,
+  height: 56,
+  borderWidth: 3,
+  selectedAlpha: 1,
+  arrowColor: 0xffffff,
+  clickEvent: "arrowButtonClicked",
 };
