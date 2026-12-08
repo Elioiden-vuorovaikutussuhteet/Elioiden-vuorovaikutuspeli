@@ -50,6 +50,15 @@ async function openGame(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  const supportsWebGL = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl") || canvas.getContext("webgl2"));
+  });
+  test.skip(
+    !supportsWebGL,
+    "Phaser glow filters require WebGL in this browser environment",
+  );
+
   errors = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
   page.on("console", (message) => {

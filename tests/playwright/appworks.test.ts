@@ -45,6 +45,12 @@ async function refreshCanvasBounds(page: Page) {
 let errors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
+  const supportsWebGL = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    return Boolean(canvas.getContext('webgl') || canvas.getContext('webgl2'));
+  });
+  test.skip(!supportsWebGL, 'Phaser glow filters require WebGL in this browser environment');
+
   errors = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
   page.on('console', (msg) => {
