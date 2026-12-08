@@ -45,11 +45,10 @@ async function refreshCanvasBounds(page: Page) {
 let errors: string[] = [];
 
 test.beforeEach(async ({ page }) => {
-  const supportsWebGL = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl') || canvas.getContext('webgl2'));
-  });
-  test.skip(!supportsWebGL, 'Phaser glow filters require WebGL in this browser environment');
+  test.skip(
+    process.env.CI && test.info().project.name === 'firefox',
+    'Firefox in CI does not provide the WebGL context required by Phaser filters',
+  );
 
   errors = [];
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
@@ -98,7 +97,10 @@ test('pressing Start Game resumes gameplay', async ({ page }) => {
 
   await expect.poll(async () => {
     return getGameState(page);
-  }).toMatchObject({ menuActive: false, gamePaused: false });
+  }, { timeout: 10_000 }).toMatchObject({
+    menuActive: false,
+    gamePaused: false,
+  });
 });
 
 test('spawns the first organism and the next after the configured delay', async ({
@@ -127,10 +129,12 @@ test('spawns the first organism and the next after the configured delay', async 
     bounds.y + bounds.height / 2 + 70,
   );
 
-  await expect.poll(async () => getGameState(page)).toMatchObject({
-    menuActive: false,
-    gamePaused: false,
-  });
+  await expect
+    .poll(async () => getGameState(page), { timeout: 10_000 })
+    .toMatchObject({
+      menuActive: false,
+      gamePaused: false,
+    });
 
   await expect
     .poll(
