@@ -110,6 +110,10 @@ export default class Organism extends Phaser.GameObjects.Sprite {
     scene.add.existing(this);
 
     const { nameText } = this.config;
+    const textResolution =
+      typeof window !== "undefined"
+        ? Math.max(window.devicePixelRatio || 1, 2)
+        : 2;
     this.nameText = scene.add
       .text(
         x,
@@ -120,9 +124,12 @@ export default class Organism extends Phaser.GameObjects.Sprite {
           fontSize: nameText.fontSize,
           color: nameText.color,
           align: nameText.align,
+          resolution: textResolution,
         },
       )
       .setOrigin(nameText.origin);
+
+    this.updateNameTextTransform();
 
     if (uiCamera) {
       uiCamera.ignore(this.nameText);
@@ -130,7 +137,7 @@ export default class Organism extends Phaser.GameObjects.Sprite {
   }
 
   public changeScale() {
-    const { scaleTween, initialHp, nameText } = this.config;
+    const { scaleTween, initialHp } = this.config;
 
     const healthRatio =
       1 + ((this.hp - initialHp) / initialHp) * scaleTween.sensitivity;
@@ -148,10 +155,7 @@ export default class Organism extends Phaser.GameObjects.Sprite {
       duration: scaleTween.duration,
       ease: scaleTween.ease,
       onUpdate: () => {
-        this.nameText.setPosition(
-          this.x,
-          this.y + this.displayHeight / 2 + nameText.offsetY,
-        );
+        this.updateNameTextTransform();
       },
     });
   }
@@ -289,13 +293,30 @@ export default class Organism extends Phaser.GameObjects.Sprite {
     }
 
     if (this.nameText) {
-      const offsetY =
-        this.config?.nameText.offsetY ?? organismUIConfig.nameText.offsetY;
-      const textOffsetY = this.displayHeight / 2 + offsetY;
-      this.nameText.setPosition(currentX, currentY + textOffsetY);
+      this.updateNameTextTransform();
     }
 
     return this;
+  }
+
+  private updateNameTextTransform(): void {
+    if (!this.nameText) return;
+    const zoom = this.scene?.cameras?.main?.zoom ?? 1;
+    const maxScale =
+      this.config?.nameText.maxScale ?? organismUIConfig.nameText.maxScale;
+    const textScale =
+      zoom > 0 ? Math.max(1, Math.min(1 / zoom, maxScale)) : 1;
+    this.nameText.setScale?.(textScale);
+
+    const offsetY =
+      this.config?.nameText.offsetY ?? organismUIConfig.nameText.offsetY;
+    const textOffsetY = this.displayHeight / 2 + offsetY * textScale;
+    this.nameText.setPosition(this.x, this.y + textOffsetY);
+  }
+
+  public override preUpdate(time: number, delta: number): void {
+    super.preUpdate(time, delta);
+    this.updateNameTextTransform();
   }
 
   public override destroy(fromScene?: boolean): void {
