@@ -6,6 +6,8 @@ export const CameraConfigSchema = z.object({
   zoomInFactor: z.number(),
   zoomOutFactor: z.number(),
   speed: z.number(),
+  MIN_WORLD_WIDTH: z.number(),
+  MIN_WORLD_HEIGHT: z.number(),
 });
 
 export type CameraConfig = z.infer<typeof CameraConfigSchema>;
@@ -16,4 +18,6 @@ export const cameraConfig: CameraConfig = {
   zoomInFactor: 1.1,
   zoomOutFactor: 0.9,
   speed: 10,
+  MIN_WORLD_WIDTH: 1280,
+  MIN_WORLD_HEIGHT: 720,
 };

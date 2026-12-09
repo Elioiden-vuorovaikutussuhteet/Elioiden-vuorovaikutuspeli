@@ -9,6 +9,8 @@ export class ScoreManager {
   private coinIcon?: Phaser.GameObjects.Image;
   public outOfMoney?: () => void;
   private config: ScoreConfig;
+  private uiScale = 1;
+  private layoutAnchor?: { x: number; y: number; centered: boolean };
 
   constructor(
     scene: Phaser.Scene,
@@ -53,6 +55,25 @@ export class ScoreManager {
     }
   }
 
+  setLayout(x: number, y: number, uiScale = 1, centered = true): void {
+    this.uiScale = uiScale;
+    this.layoutAnchor = { x, y, centered };
+    this.moneyText.setScale?.(uiScale);
+    this.coinIcon?.setScale?.(this.config.coin.scale * uiScale);
+    this.updateCoinPosition();
+  }
+
+  resetLayout(): void {
+    this.uiScale = 1;
+    this.layoutAnchor = undefined;
+    this.moneyText.setScale?.(1);
+    this.coinIcon?.setScale?.(this.config.coin.scale);
+
+    const scoreX = (this.scene.scale?.width ?? 800) - this.config.textX;
+    this.moneyText.setPosition?.(scoreX, this.config.textY);
+    this.updateCoinPosition(scoreX, this.config.textY);
+  }
+
   getMoney(): void {
     this.money += this.config.gainAmount;
     this.updateText();
@@ -78,10 +99,11 @@ export class ScoreManager {
 
     const scoreX =
       this.moneyText.x ?? (this.scene.scale?.width ?? 800) - this.config.textX;
+    const scoreY = this.moneyText.y ?? this.config.textY;
 
     const changeText = this.scene.add.text(
-      scoreX + this.config.change.xOffset,
-      this.config.textY + this.config.change.startYOffset,
+      scoreX + this.config.change.xOffset * this.uiScale,
+      scoreY + this.config.change.startYOffset * this.uiScale,
       isGain
         ? `${this.config.change.positivePrefix}${amount}`
         : String(amount),
@@ -94,15 +116,17 @@ export class ScoreManager {
       },
     );
 
+    changeText.setScale?.(this.uiScale);
     this.scene.cameras.main.ignore(changeText);
 
     this.scene.tweens.add({
       targets: changeText,
       y:
-        this.config.textY +
+        scoreY +
         (isGain
           ? this.config.change.gainEndYOffset
-          : this.config.change.lossEndYOffset),
+          : this.config.change.lossEndYOffset) *
+          this.uiScale,
       alpha: this.config.change.endAlpha,
       duration: this.config.change.duration,
       ease: this.config.change.ease,
@@ -110,12 +134,43 @@ export class ScoreManager {
     });
   }
 
-  private updateCoinPosition(): void {
-    this.coinIcon?.setX(
-      this.moneyText.x +
-        (this.moneyText.width ?? this.config.coin.fallbackTextWidth) +
-        this.config.coin.gap,
-    );
+  private updateCoinPosition(
+    x = this.moneyText.x,
+    y = this.moneyText.y ?? this.config.textY,
+  ): void {
+    const textW =
+      this.moneyText.displayWidth ??
+      (this.moneyText.width ?? this.config.coin.fallbackTextWidth) *
+        this.uiScale;
+    const gap = this.config.coin.gap * this.uiScale;
+
+    let baseX = x;
+    let baseY = y;
+
+    if (this.layoutAnchor) {
+      if (this.layoutAnchor.centered) {
+        const coinW = this.coinIcon
+          ? (this.coinIcon.displayWidth ??
+            (this.coinIcon.width ?? 0) * this.config.coin.scale * this.uiScale)
+          : 0;
+        const totalW =
+          textW +
+          (this.coinIcon ? gap + coinW * (1 - this.config.coin.originX) : 0);
+        const textH =
+          this.moneyText.displayHeight ??
+          (this.moneyText.height ?? 0) * this.uiScale;
+
+        baseX = this.layoutAnchor.x - totalW / 2;
+        baseY = this.layoutAnchor.y - textH / 2;
+      } else {
+        baseX = this.layoutAnchor.x;
+        baseY = this.layoutAnchor.y;
+      }
+      this.moneyText.setPosition?.(baseX, baseY);
+    }
+
+    this.coinIcon?.setX(baseX + textW + gap);
+    this.coinIcon?.setY?.(baseY + this.config.coin.yOffset * this.uiScale);
   }
 
   private updateText(): void {

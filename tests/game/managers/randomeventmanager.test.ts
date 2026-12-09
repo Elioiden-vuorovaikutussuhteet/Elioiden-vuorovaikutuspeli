@@ -1,7 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RandomEventManager from "../../../src/game/managers/RandomEventManager";
+import { randomEvents } from "../../../src/game/data/RandomEvents";
 import type Organism from "../../../src/game/entities/organism";
 import type ArrowManager from "../../../src/game/managers/ArrowManager";
+
+function getRandomRollForEvent(eventId: string): number {
+  const totalChance = randomEvents.reduce((sum, event) => sum + event.chance, 0);
+  let cumulative = 0;
+  for (const event of randomEvents) {
+    if (event.id === eventId) {
+      return (cumulative + event.chance / 2) / totalChance;
+    }
+    cumulative += event.chance;
+  }
+  throw new Error(`Unknown random event: ${eventId}`);
+}
 
 describe("RandomEventManager", () => {
   let timerCallback: (() => void) | undefined;
@@ -147,7 +160,9 @@ describe("RandomEventManager", () => {
     const playGazelleAnimation = vi.fn((effect: () => void) => {
       applyGazelleEffect = effect;
     });
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.9);
+    const randomSpy = vi
+      .spyOn(Math, "random")
+      .mockReturnValue(getRandomRollForEvent("carcass"));
 
     manager.triggerRandomEvent(
       [target],
@@ -251,7 +266,9 @@ describe("RandomEventManager", () => {
     const playSquirrelAnimation = vi.fn((squirrelEffects: () => void) => {
       applySquirrelEffect = squirrelEffects;
     });
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const randomSpy = vi
+      .spyOn(Math, "random")
+      .mockReturnValue(getRandomRollForEvent("squirrel"));
 
     manager.triggerRandomEvent(
       [target],

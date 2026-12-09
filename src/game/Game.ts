@@ -16,14 +16,26 @@ import GazelleScene from "./scenes/GazelleScene";
 export function createGame(parent: HTMLElement) {
   return new Phaser.Game({
     type: Phaser.AUTO,
-    width: window.innerWidth,
-    height: window.innerHeight,
     parent,
     backgroundColor: gameconfig.backgroundColor,
-    scene: [GameScene, MenuScene, TutorialScene, PopupScene, GameOverScene, EndScene, OptionsScene, SettingsScene, LightningScene, SquirrelScene, OrganismInfoScene, GazelleScene],
+    scene: [
+      GameScene,
+      MenuScene,
+      TutorialScene,
+      PopupScene,
+      GameOverScene,
+      EndScene,
+      OptionsScene,
+      SettingsScene,
+      LightningScene,
+      SquirrelScene,
+      OrganismInfoScene,
+      GazelleScene,
+    ],
     scale: {
       mode: Phaser.Scale.RESIZE,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
+      width: "100%",
+      height: "100%",
     },
     physics: {
       default: "arcade",

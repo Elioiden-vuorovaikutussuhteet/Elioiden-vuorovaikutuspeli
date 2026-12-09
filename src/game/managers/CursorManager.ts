@@ -15,13 +15,14 @@ export default class CursorManager {
   public createCursorButton(centerX: number, topY = 40): void {
     const cursorButton = new cursorbutton(
       this.scene,
-      centerX + 80,
+      centerX,
       topY,
       "cursor",
     );
 
     this.scene.cameras.main.ignore(cursorButton);
     this.arrowManager.setCursorButton(cursorButton);
+    this.arrowManager.layoutButtons(centerX, topY)
 
     cursorButton.on("cursorButtonClicked", () => {
       this.arrowManager.setCursorMode(true);

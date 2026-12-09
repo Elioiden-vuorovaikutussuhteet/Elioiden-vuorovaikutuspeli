@@ -21,7 +21,7 @@ export const ForceLayoutConfigSchema = z.object({
 
 export type ForceLayoutConfig = z.infer<typeof ForceLayoutConfigSchema>;
 
-export const DEFAULT_FORCE_CONFIG: ForceLayoutConfig = {
+export const forceConfig: ForceLayoutConfig = {
   linkDistance: 500,
   linkStrength: 0.9,
   chargeStrength: -1000,

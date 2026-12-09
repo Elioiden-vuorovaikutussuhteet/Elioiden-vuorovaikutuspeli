@@ -29,6 +29,7 @@ export default class GameScene extends Phaser.Scene {
   private scoreManager!: ScoreManager;
   private cursorManager!: CursorManager;
   private randomEventManager = new RandomEventManager();
+  private randomEventsOn = false;
   private config: GameSceneConfig;
 
   constructor(config?: GameSceneConfig) {
@@ -98,7 +99,7 @@ export default class GameScene extends Phaser.Scene {
       rightConnections,
       interactions,
     );
-    //undefined is needed for forceConfig
+
     this.arrowManager = new ArrowManager(
       this,
       this.uiCamera,
@@ -149,12 +150,14 @@ export default class GameScene extends Phaser.Scene {
     }
 
     this.scoreManager.outOfMoney = () => {
+      this.randomEventsOn = false;
       this.randomEventManager.stopRandomEvents();
       this.scene.pause();
       this.scene.launch(this.config.scenes.gameOver);
     };
 
     this.arrowManager.onGameComplete = () => {
+      this.randomEventsOn = false;
       this.randomEventManager.stopRandomEvents();
       this.time.delayedCall(1000, () => {
         this.scene.pause();
@@ -222,6 +225,69 @@ export default class GameScene extends Phaser.Scene {
       organismMap.get(hint.to)?.highlight();
     });
 
+    const menuBaseScale = menubutton.scaleX ?? 1;
+    const hintBaseScale = hintbutton.scaleX ?? 1;
+
+    const layoutHUD = (width: number, height: number) => {
+      const { hud, menuButton, hintButton } = this.config;
+      const compact = width < hud.compactBreakpoint;
+      const uiScale = compact ? hud.compactScale : 1;
+      const topY = compact ? hud.compactTopY : menuButton.y;
+      const menuX = compact ? hud.compactEdgeX : menuButton.x;
+      const hintOffsetX = compact ? hud.compactEdgeX : hintButton.x;
+      const toolsY = compact ? height - hud.compactToolsBottomOffset : topY;
+
+      menubutton.setScale?.(menuBaseScale * uiScale);
+      menubutton.setPosition?.(menuX, topY);
+      hintbutton.setScale?.(hintBaseScale * uiScale);
+      hintbutton.setPosition?.(width - hintOffsetX, topY);
+      this.arrowManager.layoutButtons(
+        width / 2,
+        toolsY,
+        uiScale,
+        hud.toolButtonGap,
+      );
+
+      if (compact) {
+        const menuRight =
+          menubutton.getBounds?.().right ??
+          menuX + (menubutton.displayWidth ?? 0) / 2;
+        const hintLeft =
+          hintbutton.getBounds?.().left ??
+          width - hintOffsetX - (hintbutton.displayWidth ?? 0) / 2;
+        const freeWidth = Math.max(
+          0,
+          hintLeft - menuRight - hud.scoreSideMargin,
+        );
+        const scoreScale = Math.max(
+          hud.scoreMinScale,
+          Math.min(uiScale, freeWidth / hud.scoreReferenceWidth),
+        );
+        this.scoreManager.setLayout(width / 2, topY, scoreScale, true);
+      } else {
+        this.scoreManager.resetLayout();
+      }
+    };
+
+    layoutHUD(this.scale.width, this.scale.height);
+
+    const onResize = (size: Phaser.Structs.Size) => {
+      if (size.width > 0 && size.height > 0) {
+        layoutHUD(size.width, size.height);
+      }
+    };
+
+    if (typeof this.scale?.on === "function") {
+      this.scale.on("resize", onResize);
+      const cleanup = () => {
+        this.scale.off?.("resize", onResize);
+        this.events.off("shutdown", cleanup);
+        this.events.off("destroy", cleanup);
+      };
+      this.events.once("shutdown", cleanup);
+      this.events.once("destroy", cleanup);
+    }
+
     this.events.once("menuClosed", () => {
       this.scene.resume();
       this.time.delayedCall(this.config.secondOrganismSpawnDelayMs, () => {
@@ -229,7 +295,40 @@ export default class GameScene extends Phaser.Scene {
         this.arrowManager.spawnNextOrganism();
       });
       this.time.delayedCall(randomEventsConfig.spawnDelayMs, () => {
-        this.randomEventManager.startRandomEvents(
+        this.randomEventsOn = true;
+
+        if (typeof document == "undefined" || !document.hidden) {
+          this.startRandomEventTimer();
+        }
+      });
+    });
+
+    const onHidden = () => {
+      this.randomEventManager.stopRandomEvents();
+    };
+
+    const onVisible = () => {
+      if (this.randomEventsOn) {
+        this.startRandomEventTimer();
+      }
+    };
+
+    this.game.events.on(Phaser.Core.Events.HIDDEN, onHidden);
+    this.game.events.on(Phaser.Core.Events.VISIBLE, onVisible);
+
+    const cleanup = () => {
+      this.game.events.off(Phaser.Core.Events.HIDDEN, onHidden);
+      this.game.events.off(Phaser.Core.Events.VISIBLE, onVisible);
+      this.randomEventsOn = false;
+      this.randomEventManager.stopRandomEvents();
+    };
+
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup);
+  }
+
+  private startRandomEventTimer(): void {
+    this.randomEventManager.startRandomEvents(
           this,
           this.organismManager.getOrganisms(),
           this.arrowManager,
@@ -242,8 +341,6 @@ export default class GameScene extends Phaser.Scene {
           (gazelleEffects) => this.playGazelleAnimation(gazelleEffects),
           (squirrelEffects) => this.playSquirrelAnimation(squirrelEffects),
         );
-      });
-    });
   }
 
   public deleteOrganism(organism: Organism): void {
@@ -371,8 +468,8 @@ export default class GameScene extends Phaser.Scene {
     this.scene.bringToTop("GazelleScene");
   }
 
-  update() {
+  update(_time: number, delta: number) { 
     this.cameraManager.update();
-    this.arrowManager.update();
+    this.arrowManager.update(delta);
   }
 }

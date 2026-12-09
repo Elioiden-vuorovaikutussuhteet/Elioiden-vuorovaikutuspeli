@@ -88,9 +88,12 @@ export default class SettingsScene extends Phaser.Scene {
       this.config.cornerRadius,
     );
 
-    const fontSize = Math.min(
-      width * this.config.text.fontSizeRatio,
-      this.config.text.maxFontSize,
+    const fontSize = Math.max(
+      this.config.text.minFontSize,
+      Math.min(
+        width * this.config.text.fontSizeRatio,
+        this.config.text.maxFontSize,
+      ),
     );
 
     this.add
@@ -136,9 +139,9 @@ export default class SettingsScene extends Phaser.Scene {
     };
 
     const slotWidth = menuWidth / 3;
-    const labelFontSize = Math.min(
-      width * labelText.fontSizeRatio,
-      labelText.maxFontSize,
+    const labelFontSize = Math.max(
+      labelText.minFontSize,
+      Math.min(width * labelText.fontSizeRatio, labelText.maxFontSize),
     );
 
     (Object.keys(buttons) as PulseSpeed[]).forEach((speed) => {
@@ -174,5 +177,52 @@ export default class SettingsScene extends Phaser.Scene {
     });
 
     select(getPulseSpeed());
+
+    if (typeof document !== "undefined" && document.fullscreenEnabled) {
+      const fs = this.config.fullscreenButton;
+      const fsFontSize = Math.max(
+        fs.minFontSize,
+        Math.min(width * fs.fontSizeRatio, fs.maxFontSize),
+      );
+      const getLabel = () =>
+        document.fullscreenElement ? fs.exitLabel : fs.enterLabel;
+
+      const fsButton = this.add
+        .text(
+          menuX + menuWidth / 2,
+          menuY + menuHeight * fs.topOffsetRatio,
+          getLabel(),
+          {
+            fontFamily: fs.fontFamily,
+            fontSize: `${fsFontSize}px`,
+            fontStyle: fs.fontStyle,
+            color: fs.color,
+            backgroundColor: fs.backgroundColor,
+            padding: { x: fs.paddingX, y: fs.paddingY },
+          },
+        )
+        .setOrigin(0.5);
+
+      fsButton.setInteractive?.({ useHandCursor: true });
+      fsButton.on?.("pointerover", () =>
+        fsButton.setBackgroundColor?.(fs.hoverBackgroundColor),
+      );
+      fsButton.on?.("pointerout", () =>
+        fsButton.setBackgroundColor?.(fs.backgroundColor),
+      );
+      fsButton.on?.("pointerup", () => {
+        if (document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        } else {
+          void document.documentElement.requestFullscreen?.().catch(() => {});
+        }
+      });
+
+      const syncLabel = () => fsButton.setText(getLabel());
+      document.addEventListener("fullscreenchange", syncLabel);
+      this.events?.once?.("shutdown", () => {
+        document.removeEventListener("fullscreenchange", syncLabel);
+      });
+    }
   }
 }
